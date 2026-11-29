@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Summary: Install the default gems into Ruby versions that are missing them
+#
+# Usage: rbenv default-gems [<version>...]
+#
+# Some tools run on whatever Ruby rbenv selects, outside any bundle (the
+# waybar menus need gtk4, `riffer` comes from riffer-rig), so every Ruby
+# needs them. The lists live in $RBENV_ROOT:
+#
+#   default-gems            every OS
+#   default-gems.<uname -s> one OS only, e.g. default-gems.Linux
+#
+# One gem per line, optionally followed by a version requirement
+# (`gtk4 ~> 4.4`); blank lines and # comments are ignored. That's the
+# rbenv-default-gems plugin's format, minus its --pre flag.
+#
+# With no versions, every installed version except "system" is checked. Gems
+# already present are skipped, so it's safe to re-run. Exits non-zero if any
+# install failed. Runs automatically after `rbenv install` (see
+# etc/rbenv.d/install/default-gems.bash) and from `sweep`.
+set -uo pipefail
+[ -n "${RBENV_DEBUG:-}" ] && set -x
+
+root="${RBENV_ROOT:-$HOME/.rbenv}"
+
+# Lines of "name [requirement]" from each list that exists.
+gem_lines() {
+  local f
+  for f in "$root/default-gems" "$root/default-gems.$(uname -s)"; do
+    [ -f "$f" ] || continue
+    sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^$/d' "$f"
+  done
+}
+
+versions=()
+if [ $# -gt 0 ]; then
+  versions=("$@")
+else
+  while IFS= read -r v; do
+    [ "$v" = system ] || versions+=("$v")
+  done < <(rbenv-versions --bare --skip-aliases)
+fi
+
+gems=()
+while IFS= read -r line; do gems+=("$line"); done < <(gem_lines)
+[ ${#gems[@]} -gt 0 ] && [ ${#versions[@]} -gt 0 ] || exit 0
+
+failed=0
+for v in "${versions[@]}"; do
+  for line in "${gems[@]}"; do
+    name="${line%%[[:space:]]*}"
+    req=""
+    [ "$name" = "$line" ] || req="$(sed 's/^[^[:space:]]*[[:space:]]*//' <<<"$line")"
+    version_args=()
+    [ -z "$req" ] || version_args=(--version "$req")
+
+    # ${arr[@]+...} because bash 3.2 (macOS) treats an empty array as unset under -u
+    RBENV_VERSION="$v" rbenv-exec gem list --exact --installed "$name" ${version_args[@]+"${version_args[@]}"} \
+      </dev/null >/dev/null 2>&1 && continue
+
+    echo "rbenv default-gems: installing $name${req:+ ($req)} into ruby $v"
+    if ! RBENV_VERSION="$v" rbenv-exec gem install --no-document "$name" ${version_args[@]+"${version_args[@]}"} </dev/null; then
+      echo "rbenv default-gems: $name failed to install into ruby $v" >&2
+      failed=1
+    fi
+  done
+done
+
+exit "$failed"

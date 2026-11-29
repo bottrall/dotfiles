@@ -1,0 +1,4 @@
+# Linux-only additions to default-gems.
+
+# waybar bar menus (.config/waybar/menus/menus.rb)
+gtk4

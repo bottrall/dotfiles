@@ -1,0 +1,7 @@
+# Gems every rbenv Ruby needs, on every OS (OS-only ones: default-gems.<uname -s>).
+# Installed after each `rbenv install` and checked by `sweep`; see
+# plugins/default-gems/bin/rbenv-default-gems. One gem per line, optional
+# version requirement after it.
+
+# `riffer` CLI
+riffer-rig
