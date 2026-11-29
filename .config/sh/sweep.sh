@@ -19,6 +19,7 @@
 #   - pacman/paru -Syu, remove orphans, prune package and AUR build caches,
 #     flag unmerged .pacnew/.pacsave files (Arch; prompts for sudo)
 #   - uninstall nvm node versions and rbenv rubies no repo needs
+#   - install missing default gems (~/.rbenv/default-gems) into kept rubies
 #   - pnpm store prune, nvm cache clear, gem cleanup on kept rubies
 #   - docker system prune (volumes and tagged images untouched)
 # Failed or skipped steps are listed in the summary, and sweep exits non-zero.
@@ -359,6 +360,16 @@ sweep() (
         run rbenv uninstall -f "$v"
         SUMMARY+=("ruby $v: uninstalled")
       done < <(rbenv versions --bare)
+    fi
+
+    # gems tools expect in every ruby (~/.rbenv/default-gems): backfills any
+    # ruby that's missing them, e.g. if a native build failed during install
+    if rbenv commands | grep -qx default-gems; then
+      if (( TOOLCHAIN_OK )); then
+        run rbenv default-gems || fail "ruby: default gems failed to install (rbenv default-gems)"
+      else
+        fail "ruby: default gems skipped (toolchain)"
+      fi
     fi
 
     # closest thing to a store prune for ruby: drop superseded gem versions
