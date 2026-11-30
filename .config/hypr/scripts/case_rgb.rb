@@ -5,8 +5,8 @@
 # Static mode, through the resident OpenRGB SDK server
 # (.config/systemd/user/openrgb.service).
 #
-#   case-rgb.rb 000000   # off
-#   case-rgb.rb FF0080   # the pink
+#   case_rgb.rb 000000   # off
+#   case_rgb.rb FF0080   # the pink
 #
 # Not `openrgb -m static -c`: something in each session leaves the server
 # holding Static's colour mode as random (a mode Static doesn't even offer),
@@ -195,7 +195,7 @@ module CaseRgb
   def self.main(argv, connect:, restart:, sleeper:, out: $stdout, err: $stderr)
     hex = argv.first.to_s.delete_prefix("#")
     unless hex.match?(/\A\h{6}\z/)
-      err.puts "usage: case-rgb.rb RRGGBB"
+      err.puts "usage: case_rgb.rb RRGGBB"
       return 2
     end
 
