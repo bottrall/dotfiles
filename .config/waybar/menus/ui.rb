@@ -105,19 +105,30 @@ module MenuUI
     end
   end
 
-  # Overline / title / caption block, split from the body by a hairline.
-  # Returns [widget, labels] so callers can update the text later.
-  def header(overline, title, caption, trailing: nil)
+  # Overline / title / caption block, split from the body by a hairline,
+  # with an optional leading widget (album art) and trailing control.
+  # Returns [widget, labels] so callers can update the text later. Long
+  # titles and captions end in an ellipsis rather than widening the menu.
+  def header(overline, title, caption, trailing: nil, leading: nil)
     labels = [label(overline, "overline"), label(title, "title"), label(caption, "caption")]
+    labels.each { it.ellipsize = :end }
     text = vbox(*labels)
     text.hexpand = true
-    [hbox(text, trailing, css: "header"), labels]
+    text.valign = :center
+    [hbox(leading, text, trailing, css: "header"), labels]
   end
 
-  # A 44px menu row: glyph, label, optional trailing caption.
+  # An overline heading a group inside the menu body ("Input", "Apps").
+  def section(text) = label(text, "section")
+
+  # A 44px menu row: glyph, label (ellipsized when long), optional trailing
+  # caption.
   def row(glyph, text, caption: nil, css: nil)
-    content = hbox(label(glyph, "row-glyph"), label(text, "row-label").tap { it.hexpand = true },
-                   caption && label(caption, "row-caption"))
+    text_label = label(text, "row-label").tap do |widget|
+      widget.hexpand = true
+      widget.ellipsize = :end
+    end
+    content = hbox(label(glyph, "row-glyph"), text_label, caption && label(caption, "row-caption"))
     Gtk::ListBoxRow.new.tap do |row|
       row.child = content
       row.add_css_class(css) if css
@@ -146,6 +157,26 @@ module MenuUI
     end
   end
 
+  # A horizontal 0..max slider (the range can change later with set_range).
+  # Yields the value only for changes the user makes (dragging, clicking,
+  # keys), never for ones set from code.
+  def slider(*css_classes, max: 100, step: 1, &on_change)
+    Gtk::Scale.new(:horizontal, Gtk::Adjustment.new(0, 0, max, step, step * 5, 0)).tap do |scale|
+      scale.draw_value = false
+      scale.hexpand = true
+      css_classes.each { scale.add_css_class(it) }
+      scale.signal_connect("change-value") do |_scale, _scroll, value|
+        on_change.call(value.clamp(scale.adjustment.lower, scale.adjustment.upper))
+        false # let the scale move too
+      end
+    end
+  end
+
+  # A square glyph button (transport controls).
+  def icon_button(glyph, *css_classes, &on_click)
+    button(glyph, "icon-button", *css_classes, &on_click)
+  end
+
   def button(text, *css_classes, &on_click)
     Gtk::Button.new(label: text).tap do |button|
       css_classes.each { button.add_css_class(it) }
@@ -156,5 +187,74 @@ module MenuUI
   # Fire and forget a command, detached from the menu process.
   def spawn(*argv)
     Process.detach(Process.spawn(*argv, %i[out err] => File::NULL, pgroup: true))
+  end
+
+  # Run argv without blocking the main loop; yields (ok, output).
+  def run(argv, &on_done)
+    process = Gio::Subprocess.new(argv, %i[stdout_pipe stderr_merge])
+    process.communicate_utf8_async(nil, nil) do |sp, result|
+      _ok, out, _err = sp.communicate_utf8_finish(result)
+      on_done.call(sp.successful?, out.to_s)
+    end
+  rescue GLib::Error => e
+    on_done.call(false, e.message)
+  end
+
+  # Run a long-lived command (playerctl --follow, pactl subscribe) and yield
+  # each line it prints, restarting it a few seconds after it exits.
+  def follow(argv, restart_after: 5, &on_line)
+    restart = lambda do
+      GLib::Timeout.add_seconds(restart_after) do
+        follow(argv, restart_after:, &on_line)
+        false
+      end
+    end
+    stream = Gio::DataInputStream.new(Gio::Subprocess.new(argv, %i[stdout_pipe stderr_silence]).stdout_pipe)
+    read = lambda do
+      stream.read_line_async(GLib::PRIORITY_DEFAULT, nil) do |source, result|
+        line, = source.read_line_finish_utf8(result)
+        next restart.call unless line # the command exited
+
+        on_line.call(line)
+        read.call
+      rescue GLib::Error
+        restart.call
+      end
+    end
+    read.call
+  rescue GLib::Error
+    restart.call
+  end
+
+  # Collapse a burst of calls into one, `ms` after the last.
+  def debounce(ms, &block)
+    pending = nil
+    lambda do
+      GLib::Source.remove(pending) if pending
+      pending = GLib::Timeout.add(ms) do
+        pending = nil
+        block.call
+        false
+      end
+    end
+  end
+
+  # Latest-wins for writes from a dragged slider: the returned lambda takes a
+  # value and runs the block with it at most once every `ms`, always ending
+  # on the last value.
+  def coalesce(ms, &write)
+    latest = nil
+    scheduled = false
+    lambda do |value|
+      latest = value
+      next if scheduled
+
+      scheduled = true
+      GLib::Timeout.add(ms) do
+        scheduled = false
+        write.call(latest)
+        false
+      end
+    end
   end
 end

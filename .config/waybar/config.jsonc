@@ -6,6 +6,9 @@
   "modules-center": [],
   // Modules sit at an even 24px rhythm (see style.css); tone does the grouping:
   // [media] [claude] [tray] [network volume] [cpu memory temperature] [clock] [idle notifications power]
+  // No tooltips anywhere ("tooltip": false on every module): the bar shows
+  // the value, and a click opens the detail, usually a hotglass menu
+  // (waybar/menus/, toggled with toggle.sh <menu>).
   "modules-right": [
     "mpris",
     "custom/claude-usage",
@@ -28,9 +31,12 @@
       "paused": "󰏤",
       "stopped": "󰓛",
     },
-    // Tooltips: what it is (600), then its values (secondary). No usage
-    // hints. Alphas are relative to text.primary.
-    "tooltip-format": "<span weight='600'>{title}</span>\n<span alpha='72%'>{artist} · {player}</span>",
+    "tooltip": false,
+    // Click opens Now Playing; play/pause and next stay on the bar (and the
+    // media keys).
+    "on-click": "~/.config/waybar/menus/toggle.sh media",
+    "on-click-middle": "playerctl play-pause",
+    "on-click-right": "playerctl next",
     "cursor": "default", // keep the normal arrow on hover
   },
   "tray": {
@@ -47,9 +53,7 @@
     "format-ethernet": "󰈀 {ipaddr}",
     "format-linked": "󰈀 No IP",
     "format-disconnected": "󰤭 Off",
-    "tooltip-format-wifi": "<span weight='600'>{essid}</span>\n<span alpha='72%'>Signal {signalStrength}% · {ipaddr}</span>",
-    "tooltip-format-ethernet": "<span weight='600'>Wired · {ifname}</span>\n<span alpha='72%'>{ipaddr}</span>",
-    "tooltip-format-disconnected": "<span weight='600'>Not connected</span>",
+    "tooltip": false,
     "on-click": "~/.config/waybar/menus/toggle.sh wifi",
     "cursor": "default",
   },
@@ -60,8 +64,11 @@
       "default": ["󰕿", "󰖀", "󰕾"],
     },
     "scroll-step": 5,
-    "tooltip-format": "<span weight='600'>{desc}</span>\n<span alpha='72%'>Volume {volume}%</span>",
-    "on-click": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
+    "tooltip": false,
+    // Click opens the Sound menu; mute moves to the middle button (and the
+    // mute key, and the menu's switch).
+    "on-click": "~/.config/waybar/menus/toggle.sh sound",
+    "on-click-middle": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
     "on-click-right": "pavucontrol",
     "cursor": "default",
   },
@@ -77,7 +84,7 @@
   "memory": {
     "format": "󰍛 {}%",
     "states": { "warning": 70, "critical": 90 },
-    "tooltip-format": "<span weight='600'>Memory</span>\n<span alpha='72%'>{used:0.1f} of {total:0.1f} GiB in use</span>",
+    "tooltip": false,
     "on-click": "ghostty --class=dev.jake.btop -e btop",
     "cursor": "default",
   },
@@ -88,7 +95,7 @@
     "input-filename": "temp1_input",
     "warning-threshold": 80,
     "critical-threshold": 90,
-    "tooltip-format": "<span weight='600'>CPU temperature</span>\n<span alpha='72%'>{temperatureC} °C</span>",
+    "tooltip": false,
     "on-click": "ghostty --class=dev.jake.btop -e btop",
     "cursor": "default",
     "format": "{icon} {temperatureC}°",
@@ -98,8 +105,7 @@
   // the time reads as primary at 600.
   "clock": {
     "format": "<span alpha='72%'>{0:%a %d %b}</span>  <span weight='600'>{0:%H:%M}</span>",
-    // Click opens the calendar menu (waybar/menus); it replaces the old
-    // calendar tooltip.
+    // Click opens the calendar menu (waybar/menus).
     "tooltip": false,
     "on-click": "~/.config/waybar/menus/toggle.sh calendar",
     "cursor": "default",
@@ -107,13 +113,16 @@
   "custom/claude-usage": {
     // Clawd (the Claude Code crab) + usage text in one module: the crab is a
     // CSS background so hover covers the whole unit. The Ruby script polls
-    // the official usage endpoint; see claude_usage.rb.
+    // the official usage endpoint; see claude_usage.rb. Click opens the usage
+    // menu (resets, pace, projection), which reads the script's cache.
     "exec": "~/.config/waybar/scripts/claude_usage.rb",
     "return-type": "json",
-    // Re-render every minute for fresh countdowns; the Ruby script decides
-    // on its own (cache TTL) when an actual API request is worth making.
+    // Re-render every minute; the Ruby script decides on its own (cache TTL)
+    // when an actual API request is worth making.
     "interval": 60,
     "escape": false,
+    "tooltip": false,
+    "on-click": "~/.config/waybar/menus/toggle.sh claude",
     "cursor": "default",
   },
   "idle_inhibitor": {
@@ -143,7 +152,7 @@
     "on-click": "swaync-client -t -sw",
     "on-click-right": "swaync-client -d -sw",
     "escape": true,
-    "tooltip-format": "<span weight='600'>Notifications</span>\n<span alpha='72%'>{} unread</span>",
+    "tooltip": false,
     "cursor": "default",
   },
   "custom/power": {

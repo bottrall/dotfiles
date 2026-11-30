@@ -5,7 +5,8 @@
    webcam sits over it), modules on the right at an even 24px rhythm. Tone,
    not spacing, does the grouping: the clock is the only primary item at
    600; network and volume are secondary; healthy stats are tertiary and
-   only take a status color when they cross a threshold. */
+   only take a status color when they cross a threshold. No tooltips: the
+   bar shows the value, and a click opens the detail (waybar/menus/). */
 
 * {
   font-family: <%= ui_family %>;
@@ -21,21 +22,6 @@ window#waybar {
   background-color: <%= c(:surface_bar) %>;
   border-bottom: <%= edge %> solid <%= c(:edge_hairline) %>;
   color: <%= c(:text_secondary) %>;
-}
-
-/* Tooltips are small overlays: overlay glass, the inner top highlight, and
-   one shape set in config.jsonc with Pango markup: what it is (600,
-   primary), then its values (secondary). No usage hints. */
-tooltip {
-  background-color: <%= c(:surface_overlay) %>;
-  border: <%= edge %> solid <%= c(:edge_default) %>;
-  border-radius: 0;
-  box-shadow: inset 0 1px 0 <%= c(:edge_highlight) %>;
-}
-
-tooltip label {
-  color: <%= c(:text_primary) %>;
-  padding: <%= px(12) %> <%= px(16) %>;
 }
 
 /* Tray context menus are separate popups: opaque, quiet edge. */
@@ -123,8 +109,8 @@ button {
   margin-right: <%= px(4) %>;
 }
 
-/* One hover treatment for everything clickable (the clock opens the
-   calendar dropdown). Custom modules never get :hover on their own label in
+/* One hover treatment for everything clickable, which is every module:
+   hover only lightens, it never reveals anything. Custom modules never get :hover on their own label in
    waybar 0.16, only on its parent, hence the "*:hover >" form. */
 #mpris:hover,
 #network:hover,

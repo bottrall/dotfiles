@@ -1,13 +1,14 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# hotglass bar menus: calendar (clock), power and wifi, in one resident
-# process. Each menu is a layer-shell dropdown under the bar with a click
-# catcher beneath it: click anywhere else or press Esc to close; opening a
-# menu closes any other.
+# hotglass bar menus: calendar (clock), power, wifi (network), media
+# (mpris), claude (usage) and sound (volume), in one resident process. Each
+# menu is a layer-shell dropdown under the bar with a click catcher beneath
+# it: click anywhere else or press Esc to close; opening a menu closes any
+# other. The bar has no tooltips; these menus are where detail lives.
 #
 #   menus.rb --gapplication-service   start resident (Hyprland does this at login)
-#   toggle.sh calendar|power|wifi     toggle a menu over D-Bus (~15ms), or
+#   toggle.sh <menu>                  toggle a menu over D-Bus (~15ms), or
 #                                     start this script with the name (~1s)
 #
 # Loading the GTK gems takes about a second, which is why it stays resident.
@@ -29,6 +30,9 @@ require_relative "ui"
 require_relative "calendar_menu"
 require_relative "power_menu"
 require_relative "wifi_menu"
+require_relative "media_menu"
+require_relative "claude_menu"
+require_relative "sound_menu"
 
 APP_ID = "dev.jake.hotglass.menus"
 CSS_PATH = File.join(__dir__, "menus.css")
@@ -76,16 +80,21 @@ def load_css
   Gtk::StyleContext.add_provider_for_display(Gdk::Display.default, provider, Gtk::StyleProvider::PRIORITY_USER + 1)
 end
 
-MENU_NAMES = %w[calendar power wifi].freeze
+MENU_NAMES = %w[calendar power wifi media claude sound].freeze
 
-# The Wi-Fi menu opens with the last known NetworkManager snapshot already
-# rendered (no pop-in). It's fetched at startup and kept warm with a cheap
-# cached read every minute; each open refreshes it too.
-def builders(wifi_cache)
+# Menus with live state open with their last snapshot already rendered (no
+# pop-in), each from its own cache Hash: Wi-Fi is fetched at startup and
+# kept warm with a cheap cached read every minute (each open refreshes it
+# too); media and sound follow playerctl and pactl for the life of the
+# process. The Claude menu reads the bar module's cache file.
+def builders(caches)
   {
     "calendar" => CalendarMenu.method(:build),
     "power" => PowerMenu.method(:build),
-    "wifi" => ->(app, **options) { WifiMenu.build(app, cache: wifi_cache, **options) },
+    "wifi" => ->(app, **options) { WifiMenu.build(app, cache: caches.fetch(:wifi), **options) },
+    "media" => ->(app, **options) { MediaMenu.build(app, cache: caches.fetch(:media), **options) },
+    "claude" => ClaudeMenu.method(:build),
+    "sound" => ->(app, **options) { SoundMenu.build(app, cache: caches.fetch(:sound), **options) },
   }
 end
 
@@ -95,14 +104,16 @@ host = nil
 app.signal_connect("startup") do |application|
   application.hold # stay resident between opens
   load_css
-  wifi_cache = {}
-  keep_warm = -> { WifiMenu.fetch { |snapshot| wifi_cache[:snapshot] = snapshot } }
+  caches = { wifi: {}, media: {}, sound: {} }
+  keep_warm = -> { WifiMenu.fetch { |snapshot| caches[:wifi][:snapshot] = snapshot } }
   keep_warm.call
   GLib::Timeout.add_seconds(60) do
     keep_warm.call
     true # keep repeating
   end
-  host = MenuHost.new(application, builders(wifi_cache), offset: MenuUI.overlay_offset)
+  MediaMenu.watch(caches[:media])
+  SoundMenu.watch(caches[:sound])
+  host = MenuHost.new(application, builders(caches), offset: MenuUI.overlay_offset)
   MENU_NAMES.each do |name|
     action = Gio::SimpleAction.new(name)
     action.signal_connect("activate") { host.toggle(name) }
