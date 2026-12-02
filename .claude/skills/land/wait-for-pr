@@ -34,11 +34,12 @@ ci_interval=60 people_interval=300 retry_interval=30 give_up_after=1800
 now() { date +%s; }
 min() { echo $(( $1 < $2 ? $1 : $2 )); }
 
-# Prints "<ci-pending> <fingerprint-hash>". Prints nothing while GitHub is
-# still computing mergeability, and fails if gh does.
+# Prints "<ci-pending> <fingerprint-hash>", or nothing while GitHub is still
+# computing mergeability (right after a push). Fails only if gh does.
 poll() {
+  local view
   # shellcheck disable=SC2016  # $ci_pending is jq, not shell
-  gh pr view "$pr" \
+  view=$(gh pr view "$pr" \
     --json state,isDraft,headRefOid,mergeStateStatus,reviewDecision,reviewRequests,reviews,comments,statusCheckRollup \
     --jq '
       def pending: if .__typename == "StatusContext" then .state | IN("PENDING", "EXPECTED")
@@ -51,38 +52,54 @@ poll() {
             (.reviews | length), (.comments | length), $ci_pending,
             ([.statusCheckRollup[] | select(failed) | .name // .context] | sort | join(",")) ]
         | "\($ci_pending) \(map(tostring) | join("|"))"
-      end' |
-    { read -r ci_pending fingerprint && printf '%s %s\n' "$ci_pending" "$(printf '%s' "$fingerprint" | shasum | cut -c1-12)"; }
+      end') || return 1
+  [ -z "$view" ] && return 0
+
+  local ci_pending fingerprint
+  read -r ci_pending fingerprint <<<"$view"
+  printf '%s %s\n' "$ci_pending" "$(printf '%s' "$fingerprint" | shasum | cut -c1-12)"
+}
+
+err=$(mktemp)
+trap 'rm -f "$err"' EXIT
+
+# gh appends usage hints to stderr (indented continuation lines included), so
+# the real error is the last line that is neither a hint nor indented.
+last_error() { grep -vE '^(hint:|[[:space:]])' "$err" | grep -v '^$' | tail -n 1; }
+
+# A wrong PR, repo, or login won't fix itself, so say so now instead of
+# retrying for the whole give-up window.
+permanent_error() {
+  grep -qiE 'could not resolve to a pullrequest|no pull requests found|not found|gh auth login|bad credentials|HTTP 401' "$err"
 }
 
 stop_at=$deadline
 [ -n "$max_wait" ] && stop_at=$(min "$deadline" $(( $(now) + max_wait )))
 
-# If gh can't read the PR at all (wrong PR, wrong repo, auth), say so now
-# rather than after the give-up window.
-err=$(mktemp)
-trap 'rm -f "$err"' EXIT
-if ! first=$(poll 2>"$err"); then
-  echo "error $(tail -n 1 "$err")"
-  exit 3
-fi
-
-ci_pending=true failing_since="" result=$first
+failing_since=""
 while :; do
-  if [ -n "$result" ]; then
+  if result=$(poll 2>"$err"); then
     failing_since=""
-    read -r ci_pending hash <<<"$result"
-    if [ -z "$baseline" ]; then
-      baseline=$hash
-    elif [ "$hash" != "$baseline" ]; then
-      echo changed
-      exit 0
+    if [ -z "$result" ]; then
+      interval=$retry_interval
+    else
+      read -r ci_pending hash <<<"$result"
+      if [ -z "$baseline" ]; then
+        baseline=$hash
+      elif [ "$hash" != "$baseline" ]; then
+        echo changed
+        exit 0
+      fi
+      interval=$([ "$ci_pending" = true ] && echo "$ci_interval" || echo "$people_interval")
     fi
-    interval=$([ "$ci_pending" = true ] && echo "$ci_interval" || echo "$people_interval")
   else
+    if permanent_error; then
+      echo "error $(last_error)"
+      exit 3
+    fi
     failing_since=${failing_since:-$(now)}
     if [ $(( $(now) - failing_since )) -ge "$give_up_after" ]; then
-      echo "error gh pr view has failed for $(( give_up_after / 60 )) minutes"
+      echo "error gh pr view has failed for $(( give_up_after / 60 )) minutes: $(last_error)"
       exit 3
     fi
     interval=$retry_interval
@@ -96,5 +113,4 @@ while :; do
   fi
 
   sleep "$(min "$remaining" "$interval")"
-  result=$(poll 2>/dev/null) || result=""
 done
