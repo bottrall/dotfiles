@@ -33,17 +33,21 @@ require_relative "wifi_menu"
 require_relative "media_menu"
 require_relative "claude_menu"
 require_relative "sound_menu"
+require_relative "hyprland"
 
 APP_ID = "dev.jake.hotglass.menus"
 CSS_PATH = File.join(__dir__, "menus.css")
 
 # Which menu is open, and its window and catcher. The one stateful piece;
-# menus themselves are built fresh on every open.
+# menus themselves are built fresh on every open. Each menu opens under the
+# bar item that was clicked: centred on the pointer, which `pointer` reports
+# as { x:, monitor_width: } (nil keeps the menu top-right).
 class MenuHost
-  def initialize(app, builders, offset:)
+  def initialize(app, builders, offset:, pointer:)
     @app = app
     @builders = builders
     @offset = offset
+    @pointer = pointer
     @open = nil
     @windows = []
   end
@@ -59,6 +63,7 @@ class MenuHost
     builder = @builders.fetch(name)
     catcher = MenuUI.catcher(@app) { close }
     menu = builder.call(@app, offset: @offset, close: method(:close))
+    place_under_pointer(menu)
     MenuUI.on_escape(menu) { close }
     @windows = [catcher, menu]
     @open = name
@@ -69,6 +74,15 @@ class MenuHost
     @windows.each(&:destroy)
     @windows = []
     @open = nil
+  end
+
+  private
+
+  def place_under_pointer(menu)
+    at = @pointer.call
+    return unless at
+
+    MenuUI.place_at(menu, MenuUI.left_margin(at[:x], at[:monitor_width], menu.default_width, @offset))
   end
 end
 
@@ -113,7 +127,8 @@ app.signal_connect("startup") do |application|
   end
   MediaMenu.watch(caches[:media])
   SoundMenu.watch(caches[:sound])
-  host = MenuHost.new(application, builders(caches), offset: MenuUI.overlay_offset)
+  host = MenuHost.new(application, builders(caches),
+                      offset: MenuUI.overlay_offset, pointer: Hyprland.method(:pointer))
   MENU_NAMES.each do |name|
     action = Gio::SimpleAction.new(name)
     action.signal_connect("activate") { host.toggle(name) }

@@ -35,8 +35,9 @@ module MenuUI
     LayerShell.set_exclusive_zone(window, exclusive) if exclusive
   end
 
-  # Top-right under the bar. Layers respect waybar's exclusive zone, so the
-  # margin is measured from the bar's bottom edge. Keyboard focus on demand:
+  # Top-right under the bar; MenuHost then moves it under the pointer.
+  # Layers respect waybar's exclusive zone, so the margin is measured from
+  # the bar's bottom edge. Keyboard focus on demand:
   # it has focus when it opens, so Esc and arrow keys work at once.
   def dropdown(app, width:, offset:)
     Gtk::ApplicationWindow.new(app).tap do |window|
@@ -48,6 +49,22 @@ module MenuUI
                          anchors: [LayerShell::Edge::TOP, LayerShell::Edge::RIGHT],
                          keyboard: LayerShell::KeyboardMode::ON_DEMAND, margin: offset)
     end
+  end
+
+  # The left margin that centres a menu `width` wide under the pointer,
+  # kept at least `edge` (overlay_offset) from both screen edges.
+  def left_margin(pointer_x, monitor_width, width, edge)
+    (pointer_x - (width / 2.0)).round.clamp(edge, [monitor_width - width - edge, edge].max)
+  end
+
+  # Move a dropdown from the top-right corner to `left` px from the left
+  # edge, keeping its distance under the bar.
+  def place_at(window, left)
+    return unless LayerShell.supported?
+
+    LayerShell.set_anchor(window, LayerShell::Edge::RIGHT, false)
+    LayerShell.set_anchor(window, LayerShell::Edge::LEFT, true)
+    LayerShell.set_margin(window, LayerShell::Edge::LEFT, left)
   end
 
   # An invisible full-screen layer (the bar included: exclusive zone -1)

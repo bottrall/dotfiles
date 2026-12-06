@@ -2,7 +2,8 @@
    Template: hotglass/templates/menus.css.erb. See hotglass/DESIGN.md.
 
    The bar menus (waybar/menus/: calendar, power, wifi, media, claude,
-   sound): level 3 overlays, right-aligned <%= t.fetch("overlay_offset") %>px under the bar. Anatomy:
+   sound): level 3 overlays <%= t.fetch("overlay_offset") %>px under the bar, centred under the item
+   that was clicked and kept <%= t.fetch("overlay_offset") %>px from the screen edges. Anatomy:
    header (optional leading art, overline, title, caption; optional
    trailing control) split by a hairline, then a body: lists of 44px rows
    (glyph, label, caption) using the system's selection mark, meters,
