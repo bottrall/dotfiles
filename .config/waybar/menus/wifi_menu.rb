@@ -58,6 +58,14 @@ module WifiMenu
           .sort_by { [it[:active] ? 0 : 1, it[:saved] ? 0 : 1, -it[:signal]] }
   end
 
+  # The Wi-Fi device's IPv4 address from `nmcli -g GENERAL.TYPE,IP4.ADDRESS
+  # device show`: one block per device (its type, then its addresses joined
+  # by " | "), blocks split by blank lines. nil when it has none.
+  def wifi_ip(output)
+    output.to_s.split(/\n\s*\n/).map { it.lines.map(&:strip) }
+          .find { |type, _| type == "wifi" }&.dig(1)&.split(" | ")&.first&.split("/")&.first
+  end
+
   def signal_glyph(signal) = SIGNAL_GLYPHS[signal.clamp(0, 99) / 20]
 
   def caption_for(network)
@@ -86,23 +94,16 @@ module WifiMenu
     return ["Wi-Fi is off", "Turn it on to see networks"] unless snapshot[:enabled]
 
     active = snapshot[:networks].find { it[:active] }
-    active ? [active[:ssid], "Signal #{active[:signal]}%"] : ["Not connected", "Choose a network"]
+    return ["Not connected", "Choose a network"] unless active
+
+    [active[:ssid], ["Signal #{active[:signal]}%", snapshot[:ip]].compact.reject(&:empty?).join(" · ")]
   end
 
   # ---- effects ---------------------------------------------------------
 
-  # Run argv without blocking the main loop; yields (ok, output).
-  def nmcli(argv, &on_done)
-    process = Gio::Subprocess.new(argv, %i[stdout_pipe stderr_merge])
-    process.communicate_utf8_async(nil, nil) do |sp, result|
-      _ok, out, _err = sp.communicate_utf8_finish(result)
-      on_done.call(sp.successful?, out.to_s)
-    end
-  rescue GLib::Error => e
-    on_done.call(false, e.message)
-  end
+  def nmcli(argv, &) = MenuUI.run(argv, &)
 
-  # NetworkManager's state as a snapshot: { enabled:, active_name:, networks: }.
+  # NetworkManager's state as a snapshot: { enabled:, active_name:, ip:, networks: }.
   # Without --rescan no, nmcli rescans (and waits seconds) whenever its last
   # scan is over ~30s old; rescan: true asks for a fresh scan explicitly.
   def fetch(rescan: false, &on_done)
@@ -113,8 +114,10 @@ module WifiMenu
         nmcli(%w[nmcli -t -f NAME,TYPE connection show --active]) do |_ok3, active_out|
           list = %w[nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list --rescan] + [rescan ? "yes" : "no"]
           nmcli(list) do |_ok4, list_out|
-            on_done.call({ enabled: true, active_name: wifi_names(active_out).first,
-                           networks: parse_networks(list_out, wifi_names(saved_out)) })
+            nmcli(%w[nmcli -g GENERAL.TYPE,IP4.ADDRESS device show]) do |_ok5, devices_out|
+              on_done.call({ enabled: true, active_name: wifi_names(active_out).first, ip: wifi_ip(devices_out),
+                             networks: parse_networks(list_out, wifi_names(saved_out)) })
+            end
           end
         end
       end
