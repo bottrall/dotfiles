@@ -21,7 +21,7 @@ Before starting, set up progress tracking for the phases below as the harness no
 
 ## Criteria
 
-The work is graded by the `inspect` skill against its [criteria.md](../inspect/criteria.md) — ranked lenses, the two-tier bar, and the false-positive list. Read it before writing any code and hold it **verbatim** — it's exactly what the review applies, so you can self-review against the same bar.
+The work is graded by the `inspect` skill against its [criteria.md](../inspect/criteria.md) — ranked lenses, the two-tier bar, and the false-positive list. Read it before writing any code.
 
 ## Ticket
 
@@ -50,20 +50,18 @@ The base branch is what the review diffs against and what the PR targets.
 
 ## Phase 2 — Build
 
-Do the work for this cycle in this session:
-
 1. **Read the rule files.** Before editing a file, read every rule file that governs it — the rule files the harness notes name, at the repo root **and in every directory between the root and that file**, as the `inspect` skill's "Discover rule files" step defines. Nested ones are easy to miss and just as binding — the Rules compliance lens audits against exactly those.
 2. **Do the work:**
    - **Cycle 1:** implement the task.
    - **Cycle > 1:** resolve exactly the blockers carried back from the previous phase — the review findings and/or CI failures — and apply any in-passing list carried alongside them. Fix precisely those (plus whatever is strictly necessary to make the fix correct) without regressing anything already working.
-3. **Self-review** the diff against every lens at the stated bar — see "For the builder" in the criteria. The review sees only the diff, so anything a reader needs to know must be visible in the code itself.
+3. **Self-review** the diff against every lens at the stated bar — see "For the builder" in the criteria.
 4. **Verify locally.** Run automatic fixes (formatters/linters) & the tests that exercise the files you changed (the touched spec/test files and anything obviously covering them). A failing test is fixed in this cycle, not left for CI to discover — a CI round is the most expensive way to find it.
 
-Leave the changes uncommitted — the review reads staged + unstaged work, and the launch phase handles committing.
+The changes stay uncommitted — the review reads staged + unstaged work, and the launch phase handles committing.
 
 ## Phase 3 — Review (gates the loop)
 
-Run the `inspect` skill exactly as written, started as the harness notes say, with the task from Inputs verbatim — my words or the ticket's content — on every cycle, never "fix these findings". It owns the review end to end, including keeping this session's account of the build out of it, and prints its report; that report is the sole input to the gate below. Phase 1 guarantees its preflight will not stop on the default branch.
+Run the `inspect` skill exactly as written, started as the harness notes say, with the task from Inputs verbatim — my words or the ticket's content — on every cycle, never "fix these findings". Its printed report is the sole input to the gate below. Phase 1 guarantees its preflight will not stop on the default branch.
 
 Because **every HIGH SIGNAL finding sends the loop back to Phase 2**, the review's bar and validation pass are what keep a false positive from burning a cycle.
 
@@ -75,7 +73,7 @@ Act on the report exactly as printed. Never drop, downgrade, or reinterpret a fi
 
 - **"No issues found":** proceed to Phase 4.
 - **In-passing findings only:** apply them now — small, policy-level edits of the kind the criteria's Tier 2 names, already located precisely by the review. This does not increment the cycle counter. Run the project's lint and typecheck entry points (`bin/lint`, `bin/typecheck`, or their equivalents) plus the touched tests, then proceed to Phase 4.
-- **HIGH SIGNAL findings, and the cycle counter is below the cap:** increment the counter and loop back to Phase 2 with the findings (grouped `path:line`, with reason tag and description, exactly as printed) **plus any in-passing list** — resolve the blockers and apply the in-passing fixes in the same visit.
+- **HIGH SIGNAL findings, and the cycle counter is below the cap:** increment the counter and loop back to Phase 2 with the findings (grouped `path:line`, with reason tag and description, exactly as printed) **plus any in-passing list**.
 - **HIGH SIGNAL findings, and the cycle counter is at the cap:** stop. Hand back per the report format — do not launch.
 
 ## Phase 4 — Launch + CI
