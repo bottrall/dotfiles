@@ -7,14 +7,6 @@
 - **Running another skill** (`inspect` in Phase 3, `launch` in 4a): invoke it via the Skill tool.
 - **CI green** (4b): no extra step — the PR stays a draft.
 
-## Jira
-
-Use the Atlassian MCP; call `getAccessibleAtlassianResources` once for the `cloudId` and reuse it.
-
-- **Read:** `getJiraIssue`.
-- **Claim:** `atlassianUserInfo` for my `accountId`, then `editJiraIssue` with `fields: { "assignee": { "accountId": "<id>" } }`.
-- **Move:** list the transitions with `listJiraIssueTransitions` (via `discover` if it isn't a primary tool) and apply one with `transitionJiraIssue` by `transitionId`.
-
 ## Phase 1
 
 Run Phase 1 in the main session, not a subagent, since it may move the session into a worktree.

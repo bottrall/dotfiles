@@ -29,34 +29,23 @@ Phase 2 runs as a build subagent, and Phase 3's review launches its own. Spawn t
 
 ## Ticket
 
-A ticket is a **GitHub issue** in this repo (URL, `#<n>`, or `<n>`) or a **Jira issue** (a key like `ABC-123`, or a `…/browse/ABC-123` URL). Its content is the task.
+A ticket is an issue in whatever tracker the task references — a URL, a key, or an issue number. Its content is the task.
 
-- **Preflight:** read it, then claim it — assign it to me only if it has no assignee; if someone else holds it, leave it. Move a Jira issue to **in progress**.
-- **On success** (4b): move a Jira issue to **in review**. A hand-back leaves it where it is.
+Carry out each ticket step with whatever tools this session has for that tracker — an MCP server, a CLI, or the like. Without any, build from any task text given alongside the reference — a bare reference means asking me for the task — and skip the bookkeeping.
 
-Bookkeeping never blocks the loop — if a step fails, carry on. Every report (preflight, success, hand-back) states the ticket's assignee, its Jira status, and anything skipped and why.
+- **Preflight:** read it, then claim it — assign it to me only if it has no assignee; if someone else holds it, leave it. Move it to **in progress** — only from a not-started state, into an in-progress one (prefer one named `In Progress`).
+- **On success** (4b): move it to **in review** — only from an in-progress state that isn't already a review state, into one whose name contains "review" (`In Review`, `Code Review`, …). A hand-back leaves it where it is.
 
-### GitHub issue
+Pick each state by what it means, not by a transition's name. Never move it to done — that happens on merge. No fitting state, or more than one candidate → leave it.
 
-- **Read:** `gh issue view <n> --json title,body,assignees`.
-- **Claim:** `gh issue edit <n> --add-assignee @me`.
-
-### Jira issue
-
-Use whatever Jira access this session has — an Atlassian MCP server, or the `acli` CLI; the harness notes may name the exact tools. Without it, build from any task text given alongside the key — a bare key means asking me for the task — and skip the bookkeeping.
-
-- **Read:** fetch the issue — summary and description, assignee, and status with its category (To Do / In Progress / Done).
-- **Claim:** look up my own `accountId`, then set the issue's assignee to it.
-- **Move:** list the transitions out of the current status and apply one by its ID. Choose by **target status**, not transition name. Never move it to Done — the project's Jira automation handles that on merge. No fitting transition → leave it.
-  - **In progress:** only from a To Do-category status, into an In Progress-category one (prefer `In Progress`).
-  - **In review:** only from an In Progress-category status that isn't already a review status, into one whose name contains "review" (`In Review`, `Code Review`, …).
+Bookkeeping never blocks the loop — if a step fails, carry on. Every report (preflight, success, hand-back) states the ticket's assignee, its state, and anything skipped and why.
 
 ## Phase 1 — Preflight (once)
 
 - Detect the default branch: `git symbolic-ref refs/remotes/origin/HEAD` (e.g. `main`).
 - **If the task is a ticket:** do its preflight steps per [Ticket](#ticket).
 - Pick the branch and its base:
-  - **The current branch is the default branch:** the branch is a new feature branch with a short kebab-case name derived from the task — prefixed with the key for a Jira issue (`ABC-123-fix-login`), so Jira links the branch and its PR. Never build directly on the default branch. Its base branch is the default branch.
+  - **The current branch is the default branch:** the branch is a new feature branch with a short kebab-case name derived from the task — prefixed with the ticket's key when its tracker links branches and PRs by key. Never build directly on the default branch. Its base branch is the default branch.
   - **Already on a feature branch:** the branch is this one. Its base branch is whatever it's stacked on. Determine it exactly as the `inspect` skill's Review scope section ([SKILL.md](../inspect/SKILL.md)) defines.
 - Get onto the branch as the harness notes say.
 - Report the branch and its base, plus anything the harness notes add.
@@ -111,7 +100,7 @@ Act on the report exactly as printed. Never drop, downgrade, or reinterpret a fi
 Run the `launch` skill, started as the harness notes say, and follow it to commit, push, and open or update the draft PR, with these overrides:
 
 - `<base-branch>` is the one from Phase 1 — skip launch's own base-branch detection. Its default-branch stop can't fire; Phase 1 guarantees a feature branch.
-- **Task is a ticket:** reference it in the body (under Problem when using launch's format) — `Closes #<n>` for a GitHub issue, `[ABC-123](<browse URL>)` for Jira.
+- **Task is a ticket:** reference it in the body (under Problem when using launch's format) with a closing keyword — `Closes <reference>`, in the form its tracker recognises.
 
 When it prints the PR URL, carry on to 4b — don't stop there.
 
@@ -119,7 +108,7 @@ When it prints the PR URL, carry on to 4b — don't stop there.
 
 - Watch the checks to completion: `gh pr checks <number> --watch` (fall back to polling `gh pr checks <number>` every ~30s if `--watch` is unavailable). Allow a short retry for checks to register after the push.
 - **No checks configured:** note it — there's nothing gating — and treat CI as passed.
-- **All pass:** take any on-green step the harness notes add, move a Jira ticket to in review per [Ticket](#ticket), then done → success report.
+- **All pass:** take any on-green step the harness notes add, move the ticket (if the task is one) to in review per [Ticket](#ticket), then done → success report.
 - **Any fail:** gather concrete failure detail — `gh pr checks <number>` plus the failing job's logs (`gh run view <run-id> --log-failed`).
   - Cycle counter **below** the cap: increment it, pass the CI failure detail to Phase 2, and loop (the next cycle re-runs the full review before re-launching).
   - Cycle counter **at** the cap: stop and hand back.
@@ -184,5 +173,5 @@ If it stopped on **CI failure**, report which checks failed, the key log excerpt
 
 ## Notes
 
-- This skill never posts review findings to GitHub or Jira — beyond the ticket bookkeeping, the only writes are the push and the draft PR in Phase 4, plus any on-green step the harness notes add.
+- This skill never posts review findings to the PR or any ticket — beyond the ticket bookkeeping, the only writes are the push and the draft PR in Phase 4, plus any on-green step the harness notes add.
 - The review scope always covers the full branch diff each cycle, so fixes can't silently regress previously-clean code.

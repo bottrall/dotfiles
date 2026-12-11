@@ -44,10 +44,7 @@ Stop, typically: a design or approach change, new scope, a reviewer question tha
 - **Stacked PR** — the base isn't the default branch (`git symbolic-ref refs/remotes/origin/HEAD`): stop and tell me to land the parent first. Merging into a parent branch isn't landing.
 - **Fork without push access** (`isCrossRepository` and not `maintainerCanModify`): note that rebases and fixes are off the table — the skill can still merge if everything is already green, and stops on anything it would need to push.
 - Get onto the PR branch as the harness notes say. When they check the working tree and it's dirty, stop and tell me to commit or set it aside — never stash automatically.
-- **Collect linked tickets now**, while the PR body and branch still exist (step 4 needs them):
-  - **GitHub, closing:** `closingIssuesReferences` — the issues this PR resolves.
-  - **GitHub, mentioned:** other `#<n>` or issue URLs in the title/body with no closing keyword.
-  - **Jira:** keys matching `\b[A-Z][A-Z0-9]+-[0-9]+\b` in the branch name, title, body, and commit messages. A key in the branch name, the title, a commit subject, or a closing-style phrase in the body ("Closes", "Fixes", "Resolves", a `Jira:` field) is **resolved by this PR**; anywhere else ("related to", "follow-up in") is **mentioned**.
+- **Collect linked tickets now**, while the PR body and branch still exist (step 4 needs them): ticket references — issue numbers, keys, or URLs, in whatever tracker the repo uses — in the branch name, title, body, and commit messages, plus any `closingIssuesReferences` the forge reports. **Resolved by this PR:** a key-style reference (`ABC-123`) in the branch name, title, or a commit subject; any reference after a closing-style phrase ("Closes", "Fixes", "Resolves", a tracker field); anything in `closingIssuesReferences`. Everything else ("related to", "follow-up to #12") is **mentioned**.
 - **Open PRs stacked on this branch:** `gh pr list --base <headRefName> --state open --json number,title,url`. Record them for the report — GitHub retargets them when the branch is deleted, and they'll likely need a rebase.
 - **Merge method:** a method stated in the repo's rule files or `CONTRIBUTING` wins. Otherwise `gh repo view --json squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed` and prefer squash, then merge, then rebase.
 - **Merge mechanism:** if the repo merges through something other than `gh pr merge` — a merge queue, auto-merge, a label or comment command a bot acts on — find it from the repo's config and docs, and use it in place of `gh pr merge` in 2f.
@@ -147,19 +144,14 @@ When any step says **stop**: leave the branch and PR exactly as they are (abort 
 
 Run only once the PR is `MERGED`.
 
-**GitHub issues.**
+Use whatever tools this session has for each ticket's tracker — an MCP server, a CLI, or the like. Without any, make no writes to that tracker: list each ticket with the move you'd have made, for me to apply. For each ticket **resolved by this PR**:
 
-- **Closing references:** GitHub closes these on merge to the default branch. Confirm each with `gh issue view <n> --json state,stateReason`. If one is still open, `gh issue close <n> --reason completed --comment "Landed in <PR url>."` plus the signoff.
-- **Mentions:** leave open; list them in the report.
+- Fetch it. A reference that doesn't resolve to a ticket is a false match (`UTF-8`, `SHA-256`, a PR number) — drop it silently.
+- **Already done** (often the tracker or an integration closed it on merge): skip.
+- Otherwise move it to **done** (or close it as completed, where the tracker closes rather than moves). Merged means done: never stop at an intermediate state (`In Review`, `Merged`, `Ready for QA`, `Ready for Release`, …), and never use a won't-do one (`Won't Do`, `Cancelled`, `Duplicate`); prefer one named `Done`. If there's no such move from the current state, or more than one candidate, don't guess — leave the ticket and list its options in the report.
+- After moving it, comment `Landed in <PR url>.` plus the signoff.
 
-**Jira tickets.** Use whatever Jira access this session has — an Atlassian MCP server or the `acli` CLI (fetch the issue, list its transitions, transition, comment); the harness notes may name the exact tools, and say what to do without any. For each key **resolved by this PR**:
-
-- Fetch it. A key that doesn't resolve is a false match (`UTF-8`, `SHA-256`) — drop it silently.
-- **Already in a Done-category status** (often an integration moved it): skip.
-- Otherwise move it to **Done**. My teams only use three statuses — To Do, In Progress, Done — so merged means done: never stop at an intermediate status (`In Review`, `Merged`, `Ready for QA`, `Ready for Release`, …). List its transitions and pick the one into a Done-category status that isn't a won't-do (`Won't Do`, `Cancelled`, `Duplicate`), preferring one named `Done`. If there's no such transition from the current status, or more than one candidate, don't guess — leave the ticket and list its options in the report.
-- After transitioning, comment `Landed in <PR url>.` plus the signoff.
-
-**Mentioned** Jira keys are left alone and listed in the report.
+**Mentioned** tickets are left alone and listed in the report.
 
 **Local.** `git fetch origin --prune`. Get off the branch first — git won't delete the branch you're on — as the harness notes say. Then, if the local branch's tip equals the PR's final `headRefOid`, delete it (`git branch -D` — safe once merged; squash merges make `-d` refuse). If it has commits the PR never saw, keep it and say so.
 
@@ -170,7 +162,7 @@ Run only once the PR is `MERGED`.
 - PR URL, merge method, and the merge commit SHA (`gh pr view <n> --json mergeCommit`).
 - Fixes pushed (one line each, with SHA), rebases done, reruns triggered.
 - Feedback handled: what was replied to and how.
-- Tickets: closed or transitioned (with the new status), skipped (already done), left alone (mentioned, or ambiguous with the options).
+- Tickets: moved to done (with the new state), skipped (already done), left alone (mentioned; ambiguous, with the options; or no tools for the tracker, with the move to make).
 - Stacked PRs that were retargeted and now need landing.
 - Local cleanup done.
 

@@ -23,10 +23,6 @@ Compute the deadline once per wait — `deadline=$(( $(date +%s) + <patience-sec
 
 - `paused <hash>` → patience isn't spent yet: call it again with the **same** `<deadline>` plus `--baseline <hash>`, so a change between calls isn't missed.
 
-## Jira (step 4)
-
-If there's no Jira access, make no Jira writes: list each key with the transition you'd have picked, for me to apply.
-
 ## Local cleanup (step 4)
 
 Getting off the branch: switch back to the branch recorded in step 1 (or the default branch, if that was the PR branch), and `git pull --ff-only` when on the default branch.

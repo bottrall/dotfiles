@@ -8,7 +8,7 @@
 ## Subagents
 
 - Phase 2 runs as a headless build subagent. Before spawning anything, activate the `riffer-subagent` skill and follow it for mechanics and prompt shape.
-- A build child is the one read-only exception turned deliberate writer: its prompt states that it owns the worktree edits for its cycle, and it touches nothing else — no commits (Phase 4 owns committing), no GitHub or Jira writes.
+- A build child is the one read-only exception turned deliberate writer: its prompt states that it owns the worktree edits for its cycle, and it touches nothing else — no commits (Phase 4 owns committing), no GitHub or ticket writes.
 - Applying in-passing findings in Phase 3's gate is the one direct-edit exception to that ownership rule, alongside Phase 4's commit.
 - The build child runs long — give it a generous `timeout` (an hour, not the review default).
 
@@ -19,5 +19,5 @@
 ## Phase 4
 
 - **CI polling fallback** (4b): poll via `sleep 30`.
-- **CI green** (4b): mark the PR ready for review — `gh pr ready <number>` — before moving the Jira ticket. (Only applies when the loop created the draft PR in 4a; if the PR already existed and wasn't a draft, this is a no-op.)
+- **CI green** (4b): mark the PR ready for review — `gh pr ready <number>` — before moving the ticket. (Only applies when the loop created the draft PR in 4a; if the PR already existed and wasn't a draft, this is a no-op.)
 - **Success report:** also state that the PR is marked ready for review.
