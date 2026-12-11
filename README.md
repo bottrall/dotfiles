@@ -20,9 +20,11 @@ Personal dotfiles for macOS and Arch Linux.
 
 **Shell helpers** — `.config/sh/`: `repos` lists local projects from the untracked `~/.repos.local`, `sweep` resets the dev environment across them (supports `--dry-run`), and `wta`/`wtd` add and remove git worktrees.
 
-**Claude Code** — `.claude/`, symlinked into `~/.claude/`: global instructions, settings, and skills. Machine-specific config for the work-tracking skills lives in the untracked `~/.work.local.md`.
+**Skills** — `.agents/skills/` is the single source for every skill. Skills shared across agent harnesses are written harness-neutral, and a skill's harness-specific steps live in its `harness/claude-code.md` and `harness/riffer.md` notes. It's linked whole to `~/.agents/skills` for riffer-rig, and per skill into `~/.claude/skills/` for Claude Code, minus the exclusion list in `install.sh` (riffer-only skills like `riffer-subagent`).
 
-**riffer-rig** — `.riffer/` and `.agents/skills/`, symlinked into `~`: the same instructions and skills adapted for [riffer-rig](https://github.com/bottrall/riffer-rig). `~/.riffer/auth.json` holds API keys and is never linked or committed.
+**Claude Code** — `.claude/`, symlinked into `~/.claude/`: global instructions and settings; skills come from `.agents/skills/` (above). Machine-specific config for the work-tracking skills lives in the untracked `~/.work.local.md`.
+
+**riffer-rig** — `.riffer/`, symlinked into `~/.riffer/`: the same instructions adapted for [riffer-rig](https://github.com/bottrall/riffer-rig); skills come from `.agents/skills/` (above). `~/.riffer/auth.json` holds API keys and is never linked or committed.
 
 ## Usage
 

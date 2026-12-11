@@ -24,3 +24,7 @@ Don't construct or reach for collaborators inside a function or class — accept
 **Smell:** a function or class taking 8+ dependencies is doing too much — split it.
 
 **Exempt:** framework globals that ship first-class test seams — Rails `ActiveRecord` (`User.find`, `user.save`), `ActionMailer` (`UserMailer.welcome(user).deliver_later`), `ActiveJob`. The test database, `ActionMailer::TestHelper`, and `perform_enqueued_jobs` already provide the seam DI exists to create, so calling them in place costs none of the testability or swappability the rule protects. The rule still binds collaborators that lack such a seam: third-party clients (`Stripe::Client`, an HTTP or S3 SDK) and your own service objects — inject those.
+
+## Skills
+
+- The skills in `~/.agents/skills` are shared with other agent harnesses. When a skill has harness notes (a `harness/` directory beside its `SKILL.md`), read `harness/riffer.md` before starting and follow it wherever the skill defers to the harness notes.

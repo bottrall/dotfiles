@@ -8,7 +8,7 @@ When two criteria genuinely conflict on the same code, the higher-ranked one win
 
 1. **Correctness** — the code does what the task requires and does not break what already worked.
 2. **Security** — no exploitable defect in the changed code.
-3. **Rules compliance** — the project's rule files (`AGENTS.md`) are followed.
+3. **Rules compliance** — the project's rule files are followed.
 4. **Performance** — no major performance defect. Readability beats a small performance win.
 5. **Simplicity** — nothing the change could drop or collapse; idiomatic for its language and framework.
 
@@ -26,7 +26,7 @@ Each lens is scoped to **the changed code only**. Pre-existing issues outside th
 
 2. **Security** — injection (SQL/command/template), broken authn/authz, secrets or credentials in code, unsafe deserialization, SSRF, path traversal, missing validation of **untrusted** input at a trust boundary, unsafe use of untrusted data, and similar.
 
-3. **Rules compliance** — audit the changed code against the discovered rule files; an `AGENTS.md` governs the files under its directory. Every rule check ends in a **catalog**: what the rule governs in this diff, each item with a verdict — or a count plus the method used, when the set is too large to itemize. Counts must be recomputable from the diff (`grep`-able claims, not unverifiable prose), and the catalog must be the coarsest that still proves the audit ran — a mostly-compliant inventory collapses to a count. Findings-only audits cannot distinguish "checked everything" from "checked nothing"; the catalog can. What the governed artifact classes are comes from the project's rule files — these criteria name none. A non-compliant item is a finding at the bar below: unambiguous → Tier 1, judgement → Tier 2. A rule that cannot name what it governs is not yet a rule — report the rule itself.
+3. **Rules compliance** — audit the changed code against the discovered rule files; a rule file governs the files under its owning directory unless the rule itself scopes them more narrowly. Every rule check ends in a **catalog**: what the rule governs in this diff, each item with a verdict — or a count plus the method used, when the set is too large to itemize. Counts must be recomputable from the diff (`grep`-able claims, not unverifiable prose), and the catalog must be the coarsest that still proves the audit ran — a mostly-compliant inventory collapses to a count. Findings-only audits cannot distinguish "checked everything" from "checked nothing"; the catalog can. What the governed artifact classes are comes from the project's rule files — these criteria name none. A non-compliant item is a finding at the bar below: unambiguous → Tier 1, judgement → Tier 2. A rule that cannot name what it governs is not yet a rule — report the rule itself.
 
 4. **Performance** — N+1 queries, missing pagination or indexes, accidental O(n²) or repeated work in loops, unnecessary allocations, blocking I/O on hot paths, and similar. Major issues only.
 
