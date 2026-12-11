@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 Drive a task to a green, launched PR autonomously. One cycle is: **build → review → launch + CI**. A HIGH SIGNAL review finding or CI failure sends the loop back to build with the specifics; in-passing findings are fixed without a cycle; a clean review followed by green CI ends it.
 
+Before starting, read the harness notes for the harness you're running in — [harness/claude-code.md](harness/claude-code.md) for Claude Code, [harness/riffer.md](harness/riffer.md) for riffer. Wherever a step below defers to the harness notes, follow them.
+
 This loop is **fully autonomous**. It never pauses between phases, and it pushes and opens a **draft** PR on its own. Run it only on a feature branch you're happy to push from. It surfaces to me exactly twice: on success, or when it stops because the cycle cap was reached (or it's genuinely blocked).
 
 ## Inputs
@@ -15,15 +17,15 @@ This loop is **fully autonomous**. It never pauses between phases, and it pushes
 - **The task**: the text passed when invoking the skill. If none was passed, use the task established in the current conversation. If neither is clear, that's the one time to stop and ask me what to build.
 - **Cycle cap**: max number of build cycles before handing back. Default **3**. Honor an explicit override if I gave one.
 
-Before starting, write a numbered checklist of the phases below in your reply and tick each one off as you go. Track a single **cycle counter** starting at 1. Every return to Phase 2 — whether triggered by review findings or CI failure — increments it. When the counter would exceed the cap, stop and hand back instead of looping.
+Before starting, set up progress tracking for the phases below as the harness notes say. Track a single **cycle counter** starting at 1. Every return to Phase 2 — whether triggered by review findings or CI failure — increments it. When the counter would exceed the cap, stop and hand back instead of looping.
 
 ## Criteria
 
-The build is graded by the `inspect` skill against the shared criteria — ranked lenses, the two-tier bar, and the false-positive list — at `~/.agents/skills/inspect/criteria.md`. The builder sees exactly what the reviewers see, so it can self-review before handing back. The build subagent's prompt passes that path with the instruction to read it and hold it **verbatim**. Do not paraphrase it.
+The builder is graded by the `inspect` skill against its [criteria.md](../inspect/criteria.md) — ranked lenses, the two-tier bar, and the false-positive list. The builder sees exactly what the reviewers see, so it can self-review before handing back. The build subagent's prompt carries its absolute path — `<skills dir>/inspect/criteria.md`, with the skills directory from the harness notes — with the instruction to read it and hold it **verbatim**. Do not paraphrase it.
 
 ## Subagents
 
-Phase 2 runs as a headless build subagent, and Phase 3's review fans out its own. Before spawning anything, activate the `riffer-subagent` skill and follow it for mechanics and prompt shape. A build child is the one read-only exception turned deliberate writer: its prompt states that it owns the worktree edits for its cycle, and it touches nothing else — no commits (Phase 4 owns committing), no GitHub or Jira writes.
+Phase 2 runs as a build subagent, and Phase 3's review launches its own. Spawn them as the harness notes say.
 
 ## Ticket
 
@@ -41,7 +43,7 @@ Bookkeeping never blocks the loop — if a step fails, carry on. Every report (p
 
 ### Jira issue
 
-Use whatever Jira access this session has — an Atlassian MCP server, or the `acli` CLI. Without it, build from any task text given alongside the key — a bare key means asking me for the task — and skip the bookkeeping.
+Use whatever Jira access this session has — an Atlassian MCP server, or the `acli` CLI; the harness notes may name the exact tools. Without it, build from any task text given alongside the key — a bare key means asking me for the task — and skip the bookkeeping.
 
 - **Read:** fetch the issue — summary and description, assignee, and status with its category (To Do / In Progress / Done).
 - **Claim:** look up my own `accountId`, then set the issue's assignee to it.
@@ -52,29 +54,32 @@ Use whatever Jira access this session has — an Atlassian MCP server, or the `a
 ## Phase 1 — Preflight (once)
 
 - Detect the default branch: `git symbolic-ref refs/remotes/origin/HEAD` (e.g. `main`).
-- **If the task is a ticket:** do its preflight steps per the Ticket section, then carry on with the branch bullets below.
-- **If the current branch is the default branch:** create and switch to a feature branch with a short kebab-case name derived from the task — prefixed with the key for a Jira issue (`ABC-123-fix-login`), so Jira links the branch and its PR — then report the branch name. Do not build directly on the default branch. Its base branch is the default branch.
-- **If already on a feature branch:** use it. Its base branch is whatever it's stacked on — determine it exactly as the Review scope section of the `inspect` skill defines (activate `inspect` for it), and report it.
+- **If the task is a ticket:** do its preflight steps per [Ticket](#ticket).
+- Pick the branch and its base:
+  - **The current branch is the default branch:** the branch is a new feature branch with a short kebab-case name derived from the task — prefixed with the key for a Jira issue (`ABC-123-fix-login`), so Jira links the branch and its PR. Never build directly on the default branch. Its base branch is the default branch.
+  - **Already on a feature branch:** the branch is this one. Its base branch is whatever it's stacked on. Determine it exactly as the `inspect` skill's Review scope section ([SKILL.md](../inspect/SKILL.md)) defines.
+- Get onto the branch as the harness notes say.
+- Report the branch and its base, plus anything the harness notes add.
 
 The base branch is what the review diffs against and what the PR targets.
 
 ## Phase 2 — Build
 
-Spawn a build subagent to do the work for this cycle. It runs long — give it a generous `timeout` (an hour, not the review default). Its prompt must include, in this order:
+Launch a subagent to do the work for this cycle. Its prompt must include, in this order:
 
-1. **The criteria, verbatim.** The path `~/.agents/skills/inspect/criteria.md`, with the instruction to read it and hold it verbatim — this is exactly what the work will be reviewed against, and the builder must self-review its diff against every lens at the stated bar before handing back — see "For the builder" in the criteria.
-2. **The rule files.** Before editing a file, it must read every rule file that governs it — `AGENTS.md` at the repo root **and in every directory between the root and that file**, as the `inspect` skill's rule-discovery step defines. Nested ones are easy to miss and just as binding — the Rules compliance lens audits against exactly those.
+1. **The criteria, verbatim.** The criteria's absolute path (see [Criteria](#criteria)), with the instruction to read it and hold it verbatim — this is exactly what its work will be reviewed against, and it must self-review its diff against every lens at the stated bar before handing back — see "For the builder" in the criteria.
+2. **The rule files.** Before editing a file, it must read every rule file that governs it — the rule files the harness notes name, at the repo root **and in every directory between the root and that file**, as the `inspect` skill's "Discover rule files" step defines. Nested ones are easy to miss and just as binding — the Rules compliance lens audits against exactly those.
 3. **The work for this cycle:**
    - **Cycle 1:** implement the task.
-   - **Cycle > 1:** the sole job is to resolve the exact blockers carried over from the previous phase — quote the review findings and/or CI failures verbatim — and apply any in-passing list carried alongside them. Fix precisely those (plus whatever is strictly necessary to make the fix correct) without regressing anything already working.
+   - **Cycle > 1:** its sole job is to resolve the exact blockers passed in from the previous phase — quote the review findings and/or CI failures verbatim — and apply any in-passing list carried alongside them. Fix precisely those (plus whatever is strictly necessary to make the fix correct) without regressing anything already working.
 4. **Verify locally before handing back.** Run automatic fixes (formatters/linters) & the tests that exercise the files it changed (the touched spec/test files and anything obviously covering them). A failing test is the builder's to fix in this cycle, not CI's to discover — a CI round is the most expensive way to find it.
 5. **Its report.** Status only: done or blocked, the verification commands it ran with their results, and anything it couldn't finish. No account of design choices, trade-offs, or why something was left as is — the report never reaches the review (see Phase 3), so anything a reader needs to know must be visible in the code itself, where the review can judge it.
 
-It leaves the changes uncommitted — the review reads staged + unstaged work, and the launch phase handles committing.
+The changes stay uncommitted — the review reads staged + unstaged work, and the launch phase handles committing.
 
 ## Phase 3 — Review (gates the loop)
 
-Activate the `inspect` skill and run its **Steps** section exactly as written — preflight, rule discovery, summary, one reviewer per lens, validate every finding, filter, report. It performs the multi-agent review against the criteria and prints its report; that report is the sole input to the gate below. Phase 1 guarantees its preflight will not stop on the default branch.
+Run the `inspect` skill exactly as written, started as the harness notes say. It performs the multi-agent review against the criteria and prints its report; that report is the sole input to the gate below. Phase 1 guarantees its preflight will not stop on the default branch.
 
 Because **every surviving finding sends the loop back to Phase 2**, the review's HIGH SIGNAL bar and validation pass are what keep a false positive from burning a cycle.
 
@@ -90,20 +95,20 @@ The builder's report exists so this session knows whether the build finished. It
 
 ### Gate
 
-Read the report the review printed. A finding's heading carries its tier: no suffix means HIGH SIGNAL, `(in-passing)` means Tier 2.
+Read the report the `inspect` skill printed. A finding's heading carries its tier: no suffix means HIGH SIGNAL, `(in-passing)` means Tier 2.
 
 Act on the report exactly as printed. Never drop, downgrade, or reinterpret a finding because the builder's report explained, anticipated, or disputed it — the review's validation pass is the only appeal.
 
 - **"No issues found":** proceed to Phase 4.
-- **In-passing findings only:** apply them now, in this session — small, policy-level edits of the kind the criteria's Tier 2 names, already located precisely by the review. This is the one direct-edit exception to the build-subagent ownership rule, alongside Phase 4's commit. It does not increment the cycle counter. Run the project's lint and typecheck entry points (`bin/lint`, `bin/typecheck`, or their equivalents) plus the touched tests, then proceed to Phase 4.
-- **HIGH SIGNAL findings, and the cycle counter is below the cap:** increment the counter, carry the findings (grouped `path:line`, with reason tag and description, exactly as printed) **plus any in-passing list** into Phase 2, and loop — the builder resolves the blockers and applies the in-passing fixes in the same visit.
+- **In-passing findings only:** apply them now, in this session, not a subagent — small, policy-level edits of the kind the criteria's Tier 2 names, already located precisely by the review. This does not increment the cycle counter. Run the project's lint and typecheck entry points (`bin/lint`, `bin/typecheck`, or their equivalents) plus the touched tests, then proceed to Phase 4.
+- **HIGH SIGNAL findings, and the cycle counter is below the cap:** increment the counter, pass the findings (grouped `path:line`, with reason tag and description, exactly as printed) **plus any in-passing list** to Phase 2, and loop — the builder resolves the blockers and applies the in-passing fixes in the same visit.
 - **HIGH SIGNAL findings, and the cycle counter is at the cap:** stop. Hand back per the report format — do not launch.
 
 ## Phase 4 — Launch + CI
 
 ### 4a. Launch
 
-Activate the `launch` skill and follow it to commit, push, and open or update the draft PR, with these overrides:
+Run the `launch` skill, started as the harness notes say, and follow it to commit, push, and open or update the draft PR, with these overrides:
 
 - `<base-branch>` is the one from Phase 1 — skip launch's own base-branch detection. Its default-branch stop can't fire; Phase 1 guarantees a feature branch.
 - **Task is a ticket:** reference it in the body (under Problem when using launch's format) — `Closes #<n>` for a GitHub issue, `[ABC-123](<browse URL>)` for Jira.
@@ -112,18 +117,18 @@ When it prints the PR URL, carry on to 4b — don't stop there.
 
 ### 4b. Monitor CI
 
-- Watch the checks to completion: `gh pr checks <number> --watch` (fall back to polling `gh pr checks <number>` every ~30s via `sleep 30` if `--watch` is unavailable). Allow a short retry for checks to register after the push.
+- Watch the checks to completion: `gh pr checks <number> --watch` (fall back to polling `gh pr checks <number>` every ~30s if `--watch` is unavailable). Allow a short retry for checks to register after the push.
 - **No checks configured:** note it — there's nothing gating — and treat CI as passed.
-- **All pass:** mark the PR ready for review — `gh pr ready <number>` — and move a Jira ticket to in review per the Ticket section, then done → success report. (Only applies when the loop created the draft PR in 4a; if the PR already existed and wasn't a draft, this is a no-op.)
+- **All pass:** take any on-green step the harness notes add, move a Jira ticket to in review per [Ticket](#ticket), then done → success report.
 - **Any fail:** gather concrete failure detail — `gh pr checks <number>` plus the failing job's logs (`gh run view <run-id> --log-failed`).
-  - Cycle counter **below** the cap: increment it, carry the CI failure detail into Phase 2, and loop (the next cycle re-runs the full review before re-launching).
+  - Cycle counter **below** the cap: increment it, pass the CI failure detail to Phase 2, and loop (the next cycle re-runs the full review before re-launching).
   - Cycle counter **at** the cap: stop and hand back.
 
 ## Reporting
 
 ### Success
 
-State that the loop finished clean: cycles used, review clean, CI green, the PR URL, and that the PR is marked ready for review.
+State that the loop finished clean: cycles used, review clean, CI green, and the PR URL, plus anything the harness notes add.
 
 ### Hand-back (cap reached or blocked)
 
@@ -179,5 +184,5 @@ If it stopped on **CI failure**, report which checks failed, the key log excerpt
 
 ## Notes
 
-- This skill never posts review findings to GitHub or Jira — beyond the ticket bookkeeping, the only writes are the push, the draft PR, and the `gh pr ready` flip in Phase 4.
+- This skill never posts review findings to GitHub or Jira — beyond the ticket bookkeeping, the only writes are the push and the draft PR in Phase 4, plus any on-green step the harness notes add.
 - The review scope always covers the full branch diff each cycle, so fixes can't silently regress previously-clean code.

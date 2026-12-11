@@ -5,68 +5,86 @@ DOTFILES="$(cd "$(dirname "$0")" && pwd)"
 BACKUP="$HOME/.dotfiles-backup"
 OS="$(uname -s)"
 
-link_file() {
+# Symlink $DOTFILES/$1 to $HOME/$2, printing $3 as the label. A symlink already
+# there is replaced unless it's correct; anything else is moved to $BACKUP.
+link() {
   local src="$DOTFILES/$1"
-  local dst="$HOME/$1"
+  local dst="$HOME/$2"
+  local label="$3"
 
-  if [[ ! -e "$src" ]]; then
-    echo "SKIP    $1 (source missing)"
-    return
-  fi
-
-  local parent
-  parent="$(dirname "$dst")"
-  mkdir -p "$parent"
+  mkdir -p "$(dirname "$dst")"
 
   if [[ -L "$dst" ]]; then
-    local current
-    current="$(readlink "$dst")"
-    if [[ "$current" == "$src" ]]; then
-      echo "OK      $1"
+    if [[ "$(readlink "$dst")" == "$src" ]]; then
+      echo "OK      $label"
       return
     fi
     rm "$dst"
   elif [[ -e "$dst" ]]; then
-    local backup_dst="$BACKUP/$1"
+    local backup_dst="$BACKUP/$2"
     mkdir -p "$(dirname "$backup_dst")"
     mv "$dst" "$backup_dst"
-    echo "BACKUP  $1 -> $backup_dst"
+    echo "BACKUP  $label -> $backup_dst"
   fi
 
   ln -s "$src" "$dst"
-  echo "LINK    $1"
+  echo "LINK    $label"
+}
+
+link_file() {
+  if [[ ! -e "$DOTFILES/$1" ]]; then
+    echo "SKIP    $1 (source missing)"
+    return
+  fi
+  link "$1" "$1" "$1"
 }
 
 link_dir() {
-  local src="$DOTFILES/$1"
-  local dst="$HOME/$1"
-
-  if [[ ! -d "$src" ]]; then
+  if [[ ! -d "$DOTFILES/$1" ]]; then
     echo "SKIP    $1/ (source missing)"
     return
   fi
+  link "$1" "$1" "$1/"
+}
 
-  local parent
-  parent="$(dirname "$dst")"
-  mkdir -p "$parent"
+is_claude_skill_excluded() {
+  local excluded
+  for excluded in ${CLAUDE_SKILL_EXCLUDE[@]+"${CLAUDE_SKILL_EXCLUDE[@]}"}; do
+    [[ "$excluded" == "$1" ]] && return 0
+  done
+  return 1
+}
 
-  if [[ -L "$dst" ]]; then
-    local current
-    current="$(readlink "$dst")"
-    if [[ "$current" == "$src" ]]; then
-      echo "OK      $1/"
-      return
-    fi
-    rm "$dst"
-  elif [[ -d "$dst" ]]; then
-    local backup_dst="$BACKUP/$1"
-    mkdir -p "$(dirname "$backup_dst")"
-    mv "$dst" "$backup_dst"
-    echo "BACKUP  $1/ -> $backup_dst"
+# Link each skill in .agents/skills/ into ~/.claude/skills/ on its own, minus
+# CLAUDE_SKILL_EXCLUDE, and unlink ones that were removed or are now excluded.
+link_claude_skills() {
+  local src_root="$DOTFILES/.agents/skills"
+  local dst_root="$HOME/.claude/skills"
+
+  # ~/.claude/skills used to be one symlink to this repo's .claude/skills.
+  if [[ -L "$dst_root" && "$(readlink "$dst_root")" == "$DOTFILES/.claude/skills" ]]; then
+    rm "$dst_root"
+    echo "UNLINK  .claude/skills/"
   fi
+  mkdir -p "$dst_root"
 
-  ln -s "$src" "$dst"
-  echo "LINK    $1/"
+  local entry name
+  for entry in "$dst_root"/*; do
+    [[ -L "$entry" && "$(readlink "$entry")" == "$src_root/"* ]] || continue
+    name="$(basename "$entry")"
+    if [[ ! -f "$entry/SKILL.md" ]] || is_claude_skill_excluded "$name"; then
+      rm "$entry"
+      echo "UNLINK  .claude/skills/$name/"
+    fi
+  done
+
+  local dir
+  for dir in "$src_root"/*/; do
+    name="$(basename "$dir")"
+    [[ -f "$dir/SKILL.md" ]] || continue
+    is_claude_skill_excluded "$name" && continue
+    link ".agents/skills/$name" ".claude/skills/$name" ".claude/skills/$name/"
+  done
 }
 
 echo "==> Dotfiles: $DOTFILES"
@@ -80,15 +98,17 @@ link_file ".config/git/hooks/post-checkout"
 link_file ".config/starship.toml"
 link_dir  ".config/sh"
 link_dir  ".config/ghostty"
-# Claude Code
+# Claude Code. Skills come from .agents/skills/, the shared source, linked one
+# by one into ~/.claude/skills/; these riffer-only ones are left out.
+CLAUDE_SKILL_EXCLUDE=(riffer-subagent)
 link_file ".claude/CLAUDE.md"
 link_file ".claude/settings.json"
-link_dir  ".claude/skills"
+link_claude_skills
 # riffer-rig (~/.riffer/auth.json holds API keys and is never linked or created
 # here). AGENTS.md and settings.json live under .riffer/; riffer-rig 0.7.0
 # reads skills from ~/.agents/skills/ (shared with other .agents-skill tools),
-# so the skills mirror of .claude/skills is linked there instead. An existing
-# ~/.agents/skills is moved to the backup dir first.
+# so .agents/skills/, the shared skills source, is linked there whole. An
+# existing ~/.agents/skills is moved to the backup dir first.
 link_file ".riffer/AGENTS.md"
 link_file ".riffer/settings.json"
 link_dir  ".agents/skills"

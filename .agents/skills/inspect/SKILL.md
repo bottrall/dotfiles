@@ -7,15 +7,17 @@ description: Multi-agent code review. Use only when asked to review.
 
 Code review all changes on the current branch and report findings inline in chat. Do not post to GitHub.
 
+Before starting, read the harness notes for the harness you're running in — [harness/claude-code.md](harness/claude-code.md) for Claude Code, [harness/riffer.md](harness/riffer.md) for riffer. Wherever a step below defers to the harness notes, follow them.
+
 The `build` skill invokes this skill for its review phase and gates on the report below, so the report format is a contract: keep the "No issues found" sentinel and the findings block stable.
 
 ## Subagents
 
-Every step below except Filter and Report runs as a headless subagent. Before spawning anything, activate the `riffer-subagent` skill and follow it for mechanics and prompt shape.
+Steps 2–6 each run as subagents. Spawn them as the harness notes say.
 
 ## Criteria
 
-Every reviewer and validator is graded against the shared criteria — the ranked lenses, the two-tier bar, and the false-positive list — at `~/.agents/skills/inspect/criteria.md`. Read it once in this session so you can merge and filter, and pass its path to every subagent with the instruction to read it and hold it **verbatim**. Do not paraphrase it.
+Every reviewer and validator is graded against [criteria.md](criteria.md) — the ranked lenses, the two-tier bar, and the false-positive list. Read it once in this session so you can merge and filter, and pass its absolute path — `<skills dir>/inspect/criteria.md`, with the skills directory from the harness notes — to every subagent with the instruction to read it and hold it **verbatim**. Do not paraphrase it.
 
 ## Review scope
 
@@ -23,7 +25,7 @@ All changes since the current branch diverged from its **base branch** — the b
 
 - Detect the default branch: `git symbolic-ref refs/remotes/origin/HEAD` (e.g. `main`).
 - Determine the base branch — first match wins:
-  1. **Open PR:** `gh pr view --json baseRefName -q .baseRefName`. The PR's target is authoritative.
+  1. **Open PR:** the one step 1 checked out, else the current branch's: `gh pr view [<n>] --json baseRefName -q .baseRefName`. The PR's target is authoritative.
   2. **Nearest parent:** among the local branches plus the default branch, excluding the current branch, drop any branch stacked _on top of_ this one (`git rev-list --count <candidate>..HEAD` is 0 while `git rev-list --count HEAD..<candidate>` is not). The base is the remaining branch with the smallest `git rev-list --count <candidate>..HEAD`; on a tie, prefer the default branch.
 - Run `git fetch origin`. Of `<base>` and `origin/<base>` (whichever exist), use the one with the smaller `git rev-list --count <ref>..HEAD` — it's the fresher view of where this branch forked. This is `<base-branch>`.
 - `BASE=$(git merge-base <base-branch> HEAD)` — compute once at the start of the review.
@@ -40,9 +42,9 @@ My global instructions bind the review only when I wrote the change. Decide once
 1. **Open PR:** the one step 1 checked out, else the current branch's. Mine when `gh pr view [<n>] --json author -q .author.login` equals `gh api user -q .login`.
 2. **No PR:** mine when `git log --format=%ae $BASE..HEAD` includes `git config user.email`, or the range has no commits (uncommitted work only).
 
-When the change is **not mine**, `~/.riffer/AGENTS.md` is out of scope. It loads into every session and subagent regardless, so pass this instruction verbatim to every reviewer and validator:
+When the change is **not mine**, my global instructions file — `<global instructions>`, whose path the harness notes give — is out of scope. It loads into every session and subagent regardless, so pass this instruction verbatim, with that path filled in, to every reviewer and validator:
 
-> This change was not written by the user. Your context includes the user's global instructions (`~/.riffer/AGENTS.md`): they are personal preferences, not this project's rules. Do not cite them, catalog them, or let them anchor a finding at either tier — judge only against the criteria and the repo's rule files. A rule file tracked in the repo stays binding even if its text matches the global file.
+> This change was not written by the user. Your context includes the user's global instructions (`<global instructions>`): they are personal preferences, not this project's rules. Do not cite them, catalog them, or let them anchor a finding at either tier — judge only against the criteria and the repo's rule files. A rule file tracked in the repo stays binding even if its text matches the global file.
 
 When the change is mine, review as usual.
 
@@ -56,15 +58,18 @@ The one source of intent that crosses is **the task as I stated it** — my word
 
 ## Steps
 
-Before starting, write a numbered checklist of the steps below in your reply and tick each one off as you go.
+Before starting, set up progress tracking for the steps below as the harness notes say.
 
 ### 1. Check out the PR (only if one was passed)
 
-If I passed a PR reference (URL, `#<n>`, or `<n>`) and the current branch isn't already its head: `gh pr checkout <n>`. With no argument (including when `build` runs this review in place), skip this step and review the current branch as is.
+Do this in this session, not a subagent — a subagent's checkout doesn't carry back to this session, and every subagent below must see the PR's branch.
+
+- **I passed a PR reference** (URL, `#<n>`, or `<n>`): check it out as the harness notes say.
+- **No argument** (including when `build` runs this review): review the current branch as is.
 
 ### 2. Preflight
 
-Spawn a subagent to verify there is something to review:
+Launch a subagent to verify there is something to review:
 
 - Determine `<base-branch>` and compute `BASE` as defined in the Review scope section. Say which base was chosen and why (open PR or nearest parent).
 - Run `git diff --stat $BASE`.
@@ -74,16 +79,16 @@ Spawn a subagent to verify there is something to review:
 
 ### 3. Discover rule files
 
-Spawn a subagent to return a list of file paths (not contents) for **every** rule file that applies to a changed file. Rule files live at any depth, not just the repo root: a subdirectory can carry its own `AGENTS.md`, and those are just as binding. Search the whole repo for them — never stop at the root.
+Launch a subagent to return a list of file paths (not contents) for **every** rule file that applies to a changed file. The harness notes define this harness's rule files: their names, the command that finds every candidate, which directory owns each, and any extra scoping. Rule files live at any depth, not just the repo root: a subdirectory can carry its own, and those are just as binding. Search the whole repo for them — never stop at the root.
 
-- Find every candidate: `git ls-files -co --exclude-standard | grep -E '(^|/)AGENTS\.md$'`. This covers `AGENTS.md` at every level.
-- Each candidate is owned by a directory `X`: `X/AGENTS.md` is owned by `X`.
-- Keep a candidate when `X` contains at least one changed file at any depth (`git diff --name-only $BASE`, which includes uncommitted changes). The repo root always qualifies.
+- Find every candidate with the harness notes' discovery command.
+- Each candidate is owned by a directory `X`, as the harness notes define.
+- Keep a candidate when `X` contains at least one changed file at any depth (`git diff --name-only $BASE`, which includes uncommitted changes). The repo root always qualifies. Apply any extra scoping the harness notes give.
 - Return the kept paths grouped by owning directory, so reviewers can see which rules govern which files.
 
 ### 4. Summarize the changes
 
-Spawn a subagent to summarize the branch. It should:
+Launch a subagent to summarize the branch. It should:
 
 - Read `git diff $BASE` (committed + staged + unstaged) and `git log --oneline $BASE..HEAD` (commits only).
 - Run `git status --porcelain`; if non-empty, note which files have uncommitted changes so the reviewers in step 5 have that context.
@@ -91,13 +96,13 @@ Spawn a subagent to summarize the branch. It should:
 
 Its prompt carries only `BASE`, the scope commands, and the task (see Independence). Pass its summary to the reviewers as returned — don't amend or annotate it.
 
-Steps 3 and 4 depend only on `BASE`, not on each other — spawn them in one fan-out.
+Steps 3 and 4 depend only on `BASE`, not on each other — launch them together.
 
 ### 5. Parallel review
 
-Spawn **one reviewer per lens** in the criteria — five in parallel, in one fan-out. Each receives exactly these, and nothing else (see Independence):
+Launch **one reviewer per lens** in the criteria — five in parallel, launched together: Correctness, Security, Rules compliance, Performance, Simplicity / idiom. Each receives exactly these, and nothing else (see Independence):
 
-- The criteria path, with the instruction to read it and hold it **verbatim**.
+- The criteria's absolute path, with the instruction to read it and hold it **verbatim**.
 - Which single lens it owns. It reviews through that lens only, at the stated bar, and honours the false-positive list.
 - The rule-file paths from step 3 and the branch summary from step 4.
 - The task, verbatim, when one was given.
@@ -108,7 +113,7 @@ Each returns findings tagged with their tier — `path:line`, a reason tag namin
 
 ### 6. Validate
 
-For each finding, spawn a subagent to adversarially confirm it is real and worth fixing with high confidence, using the criteria verbatim — all validators in one fan-out. E.g. if "variable is not defined" was flagged, verify that's actually true in the code; for a rule finding, verify the rule is in scope for the file and actually violated; for a simplicity finding, verify the proposed replacement does not lose behaviour a higher-ranked criterion requires. Drop any finding that doesn't survive. When the change is not mine, each validator also receives the instruction from the Authorship section, verbatim.
+For each finding, launch a subagent to adversarially confirm it is real and worth fixing with high confidence, using the criteria verbatim — all validators launched together. E.g. if "variable is not defined" was flagged, verify that's actually true in the code; for a rule finding, verify the rule is in scope for the file and actually violated; for a simplicity finding, verify the proposed replacement does not lose behaviour a higher-ranked criterion requires. Drop any finding that doesn't survive. When the change is not mine, each validator also receives the instruction from the Authorship section, verbatim.
 
 Beyond the criteria and that instruction, a validator receives exactly the finding as its reviewer returned it, the resolved `BASE` and scope commands, and the task — nothing else (see Independence). It confirms against the code, never against an explanation of why the code is that way.
 
@@ -159,6 +164,14 @@ Those are the only grounds for dropping a finding. An explanation of why the cod
 > **Fix:** …
 >
 > ---
+>
+> ### `<next path>`
+>
+> #### 3. <Reason tag> — <one-line description>
+>
+> …
+>
+> ---
 
 Layout rules:
 
@@ -173,5 +186,5 @@ Layout rules:
 
 ## Notes
 
-- This skill never writes to GitHub, and neither do its subagents — the review is read-only end to end. Read-only `gh` lookups (base branch, checking out a PR) are fine; no reviews, comments, or inline comments.
+- This skill never writes to GitHub, and neither do its subagents — the review is read-only end to end. Read-only `gh` lookups (base branch, checking out a PR) are fine; no reviews, comments, or inline comments, by `gh` or any other tool.
 - The review scope always covers the full branch diff each cycle, so fixes can't silently regress previously-clean code.

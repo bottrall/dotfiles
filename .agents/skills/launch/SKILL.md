@@ -7,6 +7,8 @@ description: Push and open a draft PR. Use only when asked to push or open a PR.
 
 Push the current branch up and open its pull request. `launch` opens the PR; `land` finishes it.
 
+Before starting, read the harness notes for the harness you're running in — [harness/claude-code.md](harness/claude-code.md) for Claude Code, [harness/riffer.md](harness/riffer.md) for riffer. Wherever a step below defers to the harness notes, follow them.
+
 ## Steps
 
 ### 1. Preflight checks
@@ -16,9 +18,9 @@ Push the current branch up and open its pull request. `launch` opens the PR; `la
 - If there are changes, stage and commit them. **Run staging and committing as separate commands — never combine them into a single chained command.**
   - Stage relevant files by name (never use `git add -A` or `git add .`).
   - Write a commit message using **Conventional Commits** (`feat:`, `fix:`, `chore:`, etc.).
-  - Commit using a HEREDOC for the message and include the `Co-Authored-By: Riffer <noreply@riffer.dev>` trailer.
+  - Commit using a HEREDOC for the message and include the commit trailer from the harness notes.
   - Run `git status` after committing to verify success.
-- Determine `<base-branch>` — the branch this one is stacked on, not necessarily the default branch — exactly as the Review scope section of `~/.agents/skills/inspect/SKILL.md` defines (activate `inspect` for it).
+- Determine `<base-branch>` — the branch this one is stacked on, not necessarily the default branch — exactly as the Review scope section of the `inspect` skill ([SKILL.md](../inspect/SKILL.md)) defines (read it).
 - Run `git log --oneline <base-branch>..HEAD` to confirm there are commits to launch.
 
 ### 2. Push
@@ -61,11 +63,7 @@ Search for a pull request template in the repo. Check these paths **in order** a
 
 Infer the content from the branch's diff, commit messages, and any linked issue. If you genuinely can't determine the problem or solution from the available context, leave a placeholder like `<TODO: describe the problem>` rather than inventing one — better to flag the gap than fabricate intent. For **Proof**, always include explicit instructions to the author for any evidence you can't produce yourself (screenshots, videos, manual test output).
 
-- Always append the following footer to the body:
-
-```
-🤖 Generated with [riffer-rig](https://github.com/bottrall/riffer-rig)
-```
+- Always append the PR footer from the harness notes to the body.
 
 ### 5. Create or update the PR
 

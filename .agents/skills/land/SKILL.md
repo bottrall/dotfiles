@@ -10,13 +10,15 @@ Drive a pull request all the way to merged, then clean up the tickets it resolve
 
 This skill is **autonomous within a small-fix boundary**. Invoking it is my go-ahead to mark the PR ready, push fixes and rebases, reply to review comments, merge, and transition tickets. Anything bigger than a small fix is mine to decide — it stops and hands back rather than guessing.
 
+Before starting, read the harness notes for the harness you're running in — [harness/claude-code.md](harness/claude-code.md) for Claude Code, [harness/riffer.md](harness/riffer.md) for riffer. Wherever a step below defers to the harness notes, follow them.
+
 ## Inputs
 
 - **The PR**: a URL, `#<n>`, or `<n>` passed when invoking the skill. With none, use the current branch's PR (`gh pr view`). If there's no PR, stop and tell me to run `launch` first.
 - **Patience**: how long the PR can sit with nothing changing — no push, review, comment, or CI result — before handing back. Default **24 hours**; the clock restarts whenever something changes. Honor an override if I gave one (e.g. `/land 123 patience 3d`).
 - **Fix cap**: max pushes of fixes (CI or feedback) before handing back. Default **3**. Rebases don't count toward it.
 
-Before starting, write a numbered checklist of the steps below in your reply and tick each one off as you go. Track the fix counter and the set of feedback items already handled.
+Before starting, set up progress tracking for the steps below as the harness notes say. Track the fix counter and the set of feedback items already handled.
 
 ## What counts as small
 
@@ -41,7 +43,7 @@ Stop, typically: a design or approach change, new scope, a reviewer question tha
   - **`CLOSED`:** stop and tell me.
 - **Stacked PR** — the base isn't the default branch (`git symbolic-ref refs/remotes/origin/HEAD`): stop and tell me to land the parent first. Merging into a parent branch isn't landing.
 - **Fork without push access** (`isCrossRepository` and not `maintainerCanModify`): note that rebases and fixes are off the table — the skill can still merge if everything is already green, and stops on anything it would need to push.
-- Get onto the PR branch: if the working tree is dirty, stop and tell me to commit or set it aside — never stash automatically. Record the current branch so step 4 can return to it, then, if it isn't the PR's head, `gh pr checkout <n>`.
+- Get onto the PR branch as the harness notes say. When they check the working tree and it's dirty, stop and tell me to commit or set it aside — never stash automatically.
 - **Collect linked tickets now**, while the PR body and branch still exist (step 4 needs them):
   - **GitHub, closing:** `closingIssuesReferences` — the issues this PR resolves.
   - **GitHub, mentioned:** other `#<n>` or issue URLs in the title/body with no closing keyword.
@@ -74,7 +76,7 @@ Each pass refreshes the PR's state, deals with whatever is blocking, and either 
 
 Feedback is anything a reviewer — human or bot — has said that isn't handled yet:
 
-- Unresolved review threads whose **last comment isn't mine** (`$ME`, or carries the signoff below).
+- Unresolved review threads whose **last comment isn't mine** (`$ME`, or carries the signoff from the harness notes).
 - Reviews in `CHANGES_REQUESTED`, and review bodies with actionable content.
 - Top-level PR comments posted since my last reply or since the PR was last pushed.
 
@@ -90,9 +92,7 @@ Classify each against **What counts as small**:
 
 **Replies to people are a commit SHA and nothing else** — no prose, no signoff. Post one only when their point was fixed or their suggestion taken; the body is the full SHA of the commit that did it (GitHub renders it as a link). Never reply to a person in any other case.
 
-**Replies to bots** may use prose, kept brief. They go out on my behalf without a draft, so they end with the signoff:
-
-> — 🤖 Riffer (beep boop)
+**Replies to bots** may use prose, kept brief. They go out on my behalf without a draft, so they end with the signoff from the harness notes.
 
 Reply in-thread with `gh api repos/$REPO/pulls/<n>/comments/<comment databaseId>/replies -f body=...`, or top-level with `gh pr comment <n> --body`. Don't resolve human reviewers' threads — that's their call. Resolve a bot's thread once its point is fixed or answered.
 
@@ -100,7 +100,7 @@ After pushing fixes for a human's `CHANGES_REQUESTED`, re-request their review: 
 
 #### 2c. Triage CI
 
-From `statusCheckRollup`, for each failing check, pull the failed log: `gh run view <run-id> --log-failed` (the run id is in the check's link). Read enough to name the actual error, not just the job. For long logs, spawn a subagent (per the `riffer-subagent` skill) that reads the log and returns the error lines and its diagnosis.
+From `statusCheckRollup`, for each failing check, pull the failed log: `gh run view <run-id> --log-failed` (the run id is in the check's link). Read enough to name the actual error, not just the job. For long logs, delegate the read to a subagent (spawned as the harness notes say) that returns the error lines and its diagnosis.
 
 - **Flaky or infrastructure** (timeouts, network, runner errors, a test unrelated to the diff that passes on the base branch) → `gh run rerun <run-id> --failed`, once per check per run. A second failure is a stop.
 - **Caused by this PR and small** → fix it (2e).
@@ -113,14 +113,14 @@ Rebase only when it's needed — a rebase reruns CI and can dismiss approvals:
 - **`mergeStateStatus: DIRTY`** (conflicts) → rebase now.
 - **`BEHIND`** → rebase only once nothing else is blocking (CI green, approved, feedback handled), since that's the moment it matters.
 
-Follow the `rebase` skill (activate `rebase`), with three overrides: rebase onto `origin/<baseRefName>`; resolve only conflicts whose resolution is mechanical (both sides' intent preserved without a judgment call — imports, adjacent edits, lockfiles regenerated, changelogs) and otherwise `git rebase --abort` and **stop** rather than asking; run the lint, typecheck, and tests covering the conflicted files before force-pushing with `--force-with-lease`.
+Follow the `rebase` skill ([SKILL.md](../rebase/SKILL.md)), with three overrides: rebase onto `origin/<baseRefName>`; resolve only conflicts whose resolution is mechanical (both sides' intent preserved without a judgment call — imports, adjacent edits, lockfiles regenerated, changelogs) and otherwise `git rebase --abort` and **stop** rather than asking; run the lint, typecheck, and tests covering the conflicted files before force-pushing with `--force-with-lease`.
 
 #### 2e. Apply small fixes
 
 - If the fix counter is at the cap, **stop** instead.
-- Before editing a file, read the rule files that govern it (every `AGENTS.md`, at the root and in every directory down to the file).
+- Before editing a file, read the rule files that govern it (the rule files the harness notes name, at the root and in every directory down to the file).
 - Make the fixes, then run the project's lint and typecheck entry points (`bin/lint`, `bin/typecheck`, or equivalents) and the tests covering the touched files. A local failure you can't fix small is a **stop**.
-- Stage files by name (never `git add -A` / `git add .`), then commit — **staging and committing are separate commands, never chained**. Conventional Commits message via HEREDOC (e.g. `fix: address review feedback`, `fix: satisfy lint`), with the `Co-Authored-By: Riffer <noreply@riffer.dev>` trailer. New commits, never amends.
+- Stage files by name (never `git add -A` / `git add .`), then commit — **staging and committing are separate commands, never chained**. Conventional Commits message via HEREDOC (e.g. `fix: address review feedback`, `fix: satisfy lint`), with the commit trailer from the harness notes. New commits, never amends.
 - `git push`. Increment the fix counter. Then post the replies from 2b.
 
 Pushing may dismiss existing approvals under branch protection; if it does, re-request review from the approvers.
@@ -130,18 +130,11 @@ Pushing may dismiss existing approvals under branch protection; if it does, re-r
 - **Ready to merge** — `mergeStateStatus` is `CLEAN` (or `HAS_HOOKS`), required checks pass, `reviewDecision` is `APPROVED` or empty, and no feedback is unhandled. Re-run 2a once more immediately before merging, in case a comment landed in the meantime. Then `gh pr merge <n> --<method> --delete-branch`, or the merge mechanism found in preflight.
   - Whatever the merge mechanism, triggering it is the merge. Take it only here, once the PR is ready to merge — never earlier as setup, even when the mechanism would hold the PR until it's approved. Applying it early tells reviewers the PR is cleared to merge, and it merges the moment an approval lands, with no final check in between.
   - **Merge queue:** gh enqueues the PR instead of merging. Keep looping until it's `MERGED`; if it's ejected, the next pass finds out why.
-  - If the command errors, check `gh pr view <n> --json state` before treating it as a failure — gh can merge successfully and then fail to switch or delete the local branch. If the remote branch survived, `git push origin --delete <headRefName>`.
+  - If the command errors, check `gh pr view <n> --json state` before treating it as a failure — gh can merge successfully and then fail to switch or delete the local branch (in a worktree, for instance). If the remote branch survived, `git push origin --delete <headRefName>`.
   - Never `--admin`, never bypass branch protection, never dismiss someone's review.
 - **Review required but nobody's on it** — `REVIEW_REQUIRED` with no `reviewRequests` and no reviews: **stop** and ask me who should review.
-- **Waiting** — on CI or on people: block until the PR changes, then start the next pass. Use the bundled waiter — it polls every minute while CI runs and every five minutes while only people are pending, retries failed polls rather than reading them as changes, and doesn't wake for individual checks passing, only for a failure or CI finishing. Compute the deadline once per wait — `deadline=$(( $(date +%s) + <patience-seconds> ))`, echoed so you can reuse the number — then run, in one bash call:
+- **Waiting** — on CI or on people: block until the PR changes, then start the next pass. Use the bundled waiter — it polls every minute while CI runs and every five minutes while only people are pending, retries failed polls rather than reading them as changes, and doesn't wake for individual checks passing, only for a failure or CI finishing. Run [wait-for-pr](wait-for-pr) by its absolute path — `<skills dir>/land/wait-for-pr`, with the skills directory from the harness notes — with the PR and a deadline of now plus the patience, exactly as the harness notes say. Each wait gets a fresh deadline, which is what restarts the patience clock. It prints one line:
 
-  ```bash
-  ~/.agents/skills/land/wait-for-pr <n> <deadline> --max-wait 540
-  ```
-
-  `--max-wait` returns within ~10 minutes so no single call hangs. Each wait gets a fresh deadline, which is what restarts the patience clock. It prints one line:
-
-  - `paused <hash>` → patience isn't spent yet: call it again with the **same** `<deadline>` plus `--baseline <hash>`, so a change between calls isn't missed.
   - `changed` → start the next pass (2a).
   - `idle` → patience is spent with nothing changed: **stop** and report what the PR is waiting on.
   - `error <message>` → gh can't read the PR: **stop** with the message.
@@ -159,7 +152,7 @@ Run only once the PR is `MERGED`.
 - **Closing references:** GitHub closes these on merge to the default branch. Confirm each with `gh issue view <n> --json state,stateReason`. If one is still open, `gh issue close <n> --reason completed --comment "Landed in <PR url>."` plus the signoff.
 - **Mentions:** leave open; list them in the report.
 
-**Jira tickets.** Use whatever Jira access this session has — an Atlassian MCP server or the `acli` CLI (fetch the issue, list its transitions, transition, comment). If there's none, make no Jira writes: list each key with the transition you'd have picked, for me to apply. For each key **resolved by this PR**:
+**Jira tickets.** Use whatever Jira access this session has — an Atlassian MCP server or the `acli` CLI (fetch the issue, list its transitions, transition, comment); the harness notes may name the exact tools, and say what to do without any. For each key **resolved by this PR**:
 
 - Fetch it. A key that doesn't resolve is a false match (`UTF-8`, `SHA-256`) — drop it silently.
 - **Already in a Done-category status** (often an integration moved it): skip.
@@ -168,7 +161,7 @@ Run only once the PR is `MERGED`.
 
 **Mentioned** Jira keys are left alone and listed in the report.
 
-**Local.** `git fetch origin --prune`. Get off the branch first — git won't delete the branch you're on: switch back to the branch recorded in step 1 (or the default branch, if that was the PR branch), and `git pull --ff-only` when on the default branch. Then, if the local branch's tip equals the PR's final `headRefOid`, delete it (`git branch -D` — safe once merged; squash merges make `-d` refuse). If it has commits the PR never saw, keep it and say so.
+**Local.** `git fetch origin --prune`. Get off the branch first — git won't delete the branch you're on — as the harness notes say. Then, if the local branch's tip equals the PR's final `headRefOid`, delete it (`git branch -D` — safe once merged; squash merges make `-d` refuse). If it has commits the PR never saw, keep it and say so.
 
 ## Reporting
 
