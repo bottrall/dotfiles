@@ -5,7 +5,7 @@ description: Riffer subagent guide. Use before spawning any subagent.
 
 # Subagents on riffer
 
-A subagent is a headless riffer run: `riffer -p` in a child process — same settings, auth, AGENTS.md and skills as this session, fresh context, and only its report comes back. Caller skills (`inspect`, `build`, `wayfinder`) say **what** to spawn; this skill is **how**.
+A subagent is a headless riffer run: `riffer -p` in a child process — same settings, auth, AGENTS.md and skills as this session, fresh context, and only its report comes back. Caller skills (`inspect`, `land`) say **what** to spawn; this skill is **how**.
 
 ## When to spawn
 
@@ -14,7 +14,7 @@ A subagent is a headless riffer run: `riffer -p` in a child process — same set
 
 Do it in-session when the subtask is trivial or needs context already accumulated here — every child pays a cold start.
 
-Children are **read-only by convention**: they review, research, summarize, report. The driving session does the mutating — the one exception is a delegated build, which owns its worktree work by explicit instruction in its prompt.
+Children are **read-only by convention**: they review, research, summarize, report. The driving session does all the mutating.
 
 ## Spawn: one child per background job
 
@@ -53,7 +53,7 @@ A saved child is resumable — the cheap retry when a child asked a clarifying q
 
 ## Children that run long
 
-Headless waits for background jobs a child leaves running: each exit hands the child a further turn, and the run ends only when no job is left. An idle timeout (`--job-idle-timeout`, 600s by default) kills stragglers and exits 3 — which is what keeps a dev server or a file watcher from holding a child open forever. A delegated build that starts long-running processes must either be told in its prompt to kill its background jobs before reporting, or carry an explicit `--job-idle-timeout`.
+Headless waits for background jobs a child leaves running: each exit hands the child a further turn, and the run ends only when no job is left. An idle timeout (`--job-idle-timeout`, 600s by default) kills stragglers and exits 3 — which is what keeps a dev server or a file watcher from holding a child open forever. A child that starts long-running processes must either be told in its prompt to kill its background jobs before reporting, or carry an explicit `--job-idle-timeout`.
 
 ## The child prompt
 

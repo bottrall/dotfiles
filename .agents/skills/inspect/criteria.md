@@ -69,4 +69,4 @@ Do **not** flag (either tier): issues that only manifest for specific unstated i
 
 ## For the builder
 
-Before handing back, self-review your diff against every lens at the stated bar, in priority order, and fix what you find. Do **not** add code to pre-empt a lens the bar would not trigger — defensive checks on trusted data, speculative abstractions, or premature optimisation trade a phantom finding for a real simplicity one.
+Before review, self-review your diff against every lens at the stated bar, in priority order, and fix what you find. Do **not** add code to pre-empt a lens the bar would not trigger — defensive checks on trusted data, speculative abstractions, or premature optimisation trade a phantom finding for a real simplicity one.

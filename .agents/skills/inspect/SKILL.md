@@ -52,7 +52,7 @@ When the change is mine, review as usual.
 
 Reviewers and validators judge the diff, not anyone's account of it. Every subagent prompt in the steps below is a **closed list**: it carries exactly the items its step names, and nothing else.
 
-Never pass — quoted, paraphrased, or summarised — anything that comes from whoever wrote the change: a build subagent's report, a PR description, notes on what was intended, deliberately left out, already verified, or fixed in an earlier cycle. If this session holds that context (it does whenever `build` runs this review), it stays in this session. An author's explanation is exactly what lets a real finding be argued away before anyone has looked at the code.
+Never pass — quoted, paraphrased, or summarised — anything that comes from whoever wrote the change: a PR description, notes on what was intended, deliberately left out, already verified, or fixed in an earlier cycle. If this session holds that context (it does whenever `build` runs this review), it stays in this session. An author's explanation is exactly what lets a real finding be argued away before anyone has looked at the code.
 
 The one source of intent that crosses is **the task as I stated it** — my words or the ticket's content, verbatim, never a restatement. `build` always has one; when I invoke this skill directly, it's whatever I said the change is for. It's my requirement, not the author's claim to have met it. Pass it to the summarizer, every reviewer, and every validator; when none was given, pass nothing in its place.
 
