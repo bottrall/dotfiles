@@ -25,6 +25,6 @@ Don't construct or reach for collaborators inside a function or class — accept
 
 **Exempt:** framework globals that ship first-class test seams — Rails `ActiveRecord` (`User.find`, `user.save`), `ActionMailer` (`UserMailer.welcome(user).deliver_later`), `ActiveJob`. The test database, `ActionMailer::TestHelper`, and `perform_enqueued_jobs` already provide the seam DI exists to create, so calling them in place costs none of the testability or swappability the rule protects. The rule still binds collaborators that lack such a seam: third-party clients (`Stripe::Client`, an HTTP or S3 SDK) and your own service objects — inject those.
 
-## Skills
+## Shell
 
-- The skills in `~/.claude/skills` are shared with other agent harnesses. When a skill has harness notes (a `harness/` directory beside its `SKILL.md`), read `harness/claude-code.md` before starting and follow it wherever the skill defers to the harness notes.
+- In a worktree, the guard refuses git commands it can't verify. Run git as one plain command per Bash call, with no loops, `$(git …)`, `git -C` or `cd` into another checkout. Write SHAs out in full instead of putting them in shell variables, and use the Read and Grep tools instead of shell pipelines.

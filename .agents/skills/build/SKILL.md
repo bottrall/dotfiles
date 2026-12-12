@@ -6,155 +6,113 @@ disable-model-invocation: true
 
 # Build Loop
 
-Drive a task to a green, launched PR autonomously. One cycle is: **build → review → launch + CI**. A HIGH SIGNAL review finding or CI failure sends the loop back to build with the specifics; in-passing findings are fixed without a cycle; a clean review followed by green CI ends it.
+Take a task all the way to a green, launched PR on your own. One cycle is build, review, then launch and CI. A clean review and green CI end the loop.
 
-Before starting, read the harness notes for the harness you're running in — [harness/claude-code.md](harness/claude-code.md) for Claude Code, [harness/riffer.md](harness/riffer.md) for riffer. Wherever a step below defers to the harness notes, follow them.
+Read [harness/claude-code.md](harness/claude-code.md) or [harness/riffer.md](harness/riffer.md) first, for whichever harness you're in.
 
-This loop is **fully autonomous**. It never pauses between phases, and it pushes and opens a **draft** PR on its own. Run it only on a feature branch you're happy to push from. It surfaces to me exactly twice: on success, or when it stops because the cycle cap was reached (or it's genuinely blocked).
+The loop pushes and opens a draft PR by itself. Apart from the Phase 1 report, only come back to me at the end: on success, at the cycle cap, or when blocked.
+
+Blocked means missing access, an action that's irreversible or touches production, or requirements that contradict each other. A design decision isn't blocked. Pick the option you'd recommend, keep going, and list it under **Decisions to check** in the PR body and the final report.
 
 ## Inputs
 
-- **The task**: the text passed when invoking the skill. If none was passed, use the task established in the current conversation. If neither is clear, that's the one time to stop and ask me what to build.
-- **Cycle cap**: max number of build cycles before handing back. Default **3**. Honor an explicit override if I gave one.
+- The task: the text passed in, or the task from the current conversation. If neither is clear, stop and ask what to build.
+- The cycle cap: default 3, or my number.
 
-Before starting, set up progress tracking for the phases below as the harness notes say. Track a single **cycle counter** starting at 1. Every return to Phase 2 — whether triggered by review findings or CI failure — increments it. When the counter would exceed the cap, stop and hand back instead of looping.
+The cycle rule: when a HIGH SIGNAL finding or a CI failure sends the loop back, go back to Phase 2 with the details if you're under the cap, and hand back if you're at it.
 
 ## Criteria
 
-The work is graded by the `inspect` skill against its [criteria.md](../inspect/criteria.md) — ranked lenses, the two-tier bar, and the false-positive list. Read it before writing any code.
+Read the `inspect` skill's [criteria.md](../inspect/criteria.md) before you write any code. The review grades against it.
 
 ## Ticket
 
-A ticket is an issue in whatever tracker the task references — a URL, a key, or an issue number. Its content is the task.
+If the task points at a ticket (a URL, key or issue number), its content is the task. Use whatever tools this session has for that tracker. If there aren't any, build from whatever text came with the reference and skip the bookkeeping. A bare reference with no text means asking me what the task is.
 
-Carry out each ticket step with whatever tools this session has for that tracker — an MCP server, a CLI, or the like. Without any, build from any task text given alongside the reference — a bare reference means asking me for the task — and skip the bookkeeping.
+- Preflight: assign it to me if nobody has it, and move it to in progress (preferably `In Progress`) if it's in a not-started state.
+- On success (4b): move it to a state with "review" in its name (`In Review`, `Code Review`, …) if it's in progress. A hand-back leaves it where it is.
 
-- **Preflight:** read it, then claim it — assign it to me only if it has no assignee; if someone else holds it, leave it. Move it to **in progress** — only from a not-started state, into an in-progress one (prefer one named `In Progress`).
-- **On success** (4b): move it to **in review** — only from an in-progress state that isn't already a review state, into one whose name contains "review" (`In Review`, `Code Review`, …). A hand-back leaves it where it is.
+Pick states by what they mean, not by what a transition is called, and never move it to done (`land` does that). If no state fits or more than one does, leave it. If a bookkeeping step fails, carry on. Every report gives the ticket's assignee and state, plus anything skipped and why.
 
-Pick each state by what it means, not by a transition's name. Never move it to done — that happens on merge. No fitting state, or more than one candidate → leave it.
+## Phase 1: Preflight (once)
 
-Bookkeeping never blocks the loop — if a step fails, carry on. Every report (preflight, success, hand-back) states the ticket's assignee, its state, and anything skipped and why.
+- Run the [base-branch](../inspect/base-branch) script in the `inspect` skill's directory.
+- If the task is a ticket, read and claim it.
+- On the default branch, make a feature branch named after the task in kebab-case (prefixed with the ticket key if the tracker links branches by key), based on the default branch. On a feature branch, use it and the base the script printed.
+- Get onto the branch the way the harness notes say.
+- Report the branch and its base.
 
-## Phase 1 — Preflight (once)
+## Phase 2: Build
 
-- Detect the default branch: `git symbolic-ref refs/remotes/origin/HEAD` (e.g. `main`).
-- **If the task is a ticket:** do its preflight steps per [Ticket](#ticket).
-- Pick the branch and its base:
-  - **The current branch is the default branch:** the branch is a new feature branch with a short kebab-case name derived from the task — prefixed with the ticket's key when its tracker links branches and PRs by key. Never build directly on the default branch. Its base branch is the default branch.
-  - **Already on a feature branch:** the branch is this one. Its base branch is whatever it's stacked on. Determine it exactly as the `inspect` skill's Review scope section ([SKILL.md](../inspect/SKILL.md)) defines.
-- Get onto the branch as the harness notes say.
-- Report the branch and its base, plus anything the harness notes add.
+1. Do the work, following the rule files for every file you edit.
+   - Cycle 1: implement the task.
+   - Later cycles: fix the blockers from the last phase and apply any in-passing list that came with them.
+2. Review your own diff (see "For the builder" in the criteria).
+3. Run the project's formatters and linters on every file you touched, whatever the type (JSON, YAML and Markdown too), plus the tests for the files you changed. If you deleted or moved a path, search the repo's configs (Dockerfiles, CI workflows, CODEOWNERS, build configs) for references to it. Fix every failure.
 
-The base branch is what the review diffs against and what the PR targets.
+Leave the changes uncommitted. Launch does the committing.
 
-## Phase 2 — Build
+## Phase 3: Review (gates the loop)
 
-1. **Read the rule files.** Before editing a file, read every rule file that governs it — the rule files the harness notes name, at the repo root **and in every directory between the root and that file**, as the `inspect` skill's "Discover rule files" step defines. Nested ones are easy to miss and just as binding — the Rules compliance lens audits against exactly those.
-2. **Do the work:**
-   - **Cycle 1:** implement the task.
-   - **Cycle > 1:** resolve exactly the blockers carried back from the previous phase — the review findings and/or CI failures — and apply any in-passing list carried alongside them. Fix precisely those (plus whatever is strictly necessary to make the fix correct) without regressing anything already working.
-3. **Self-review** the diff against every lens at the stated bar — see "For the builder" in the criteria.
-4. **Verify locally.** Run automatic fixes (formatters/linters) & the tests that exercise the files you changed (the touched spec/test files and anything obviously covering them). A failing test is fixed in this cycle, not left for CI to discover — a CI round is the most expensive way to find it.
+Every cycle, invoke the `inspect` skill. Don't re-run its steps from memory. Give it the task from Inputs verbatim, never something like "fix these findings".
 
-The changes stay uncommitted — the review reads staged + unstaged work, and the launch phase handles committing.
+Act on its report as printed. Don't drop, downgrade or reinterpret a finding because of why you built it that way. A heading without a suffix is HIGH SIGNAL, and `(in-passing)` is Tier 2.
 
-## Phase 3 — Review (gates the loop)
+- "No issues found": go to Phase 4.
+- Only in-passing findings: apply them, run the checks from Phase 2 step 3, then go to Phase 4. This doesn't add a cycle.
+- HIGH SIGNAL findings: apply the cycle rule, taking the findings as printed (with any in-passing list) back to Phase 2.
 
-Run the `inspect` skill exactly as written, started as the harness notes say, with the task from Inputs verbatim — my words or the ticket's content — on every cycle, never "fix these findings". Its printed report is the sole input to the gate below. Phase 1 guarantees its preflight will not stop on the default branch.
-
-Because **every HIGH SIGNAL finding sends the loop back to Phase 2**, the review's bar and validation pass are what keep a false positive from burning a cycle.
-
-### Gate
-
-Read the report the `inspect` skill printed. A finding's heading carries its tier: no suffix means HIGH SIGNAL, `(in-passing)` means Tier 2.
-
-Act on the report exactly as printed. Never drop, downgrade, or reinterpret a finding because of why you built it that way — the review's validation pass is the only appeal.
-
-- **"No issues found":** proceed to Phase 4.
-- **In-passing findings only:** apply them now — small, policy-level edits of the kind the criteria's Tier 2 names, already located precisely by the review. This does not increment the cycle counter. Run the project's lint and typecheck entry points (`bin/lint`, `bin/typecheck`, or their equivalents) plus the touched tests, then proceed to Phase 4.
-- **HIGH SIGNAL findings, and the cycle counter is below the cap:** increment the counter and loop back to Phase 2 with the findings (grouped `path:line`, with reason tag and description, exactly as printed) **plus any in-passing list**.
-- **HIGH SIGNAL findings, and the cycle counter is at the cap:** stop. Hand back per the report format — do not launch.
-
-## Phase 4 — Launch + CI
+## Phase 4: Launch + CI
 
 ### 4a. Launch
 
-Run the `launch` skill, started as the harness notes say, and follow it to commit, push, and open or update the draft PR, with these overrides:
+Run the `launch` skill to commit, push, and open or update the draft PR, with these changes:
 
-- `<base-branch>` is the one from Phase 1 — skip launch's own base-branch detection. Its default-branch stop can't fire; Phase 1 guarantees a feature branch.
-- **Task is a ticket:** reference it in the body (under Problem when using launch's format) with a closing keyword — `Closes <reference>`, in the form its tracker recognises.
+- `<base-branch>` is the base from Phase 1.
+- If the task is a ticket, add a closing keyword the tracker recognises (e.g. `Closes <reference>`) under Problem.
+- List any design decisions under **Decisions to check**.
 
-When it prints the PR URL, carry on to 4b — don't stop there.
+When launch prints the PR URL, carry on to 4b.
 
 ### 4b. Monitor CI
 
-- Watch the checks to completion: `gh pr checks <number> --watch` (fall back to polling `gh pr checks <number>` every ~30s if `--watch` is unavailable). Allow a short retry for checks to register after the push.
-- **No checks configured:** note it — there's nothing gating — and treat CI as passed.
-- **All pass:** take any on-green step the harness notes add, move the ticket (if the task is one) to in review per [Ticket](#ticket), then done → success report.
-- **Any fail:** gather concrete failure detail — `gh pr checks <number>` plus the failing job's logs (`gh run view <run-id> --log-failed`).
-  - Cycle counter **below** the cap: increment it and loop back to Phase 2 with the CI failure detail (the next cycle re-runs the full review before re-launching).
-  - Cycle counter **at** the cap: stop and hand back.
+- Give the checks a moment to register, then watch them with `gh pr checks <number> --watch`, the way the harness notes say.
+- No checks set up: say so and treat CI as passed.
+- All green: do any on-green step from the harness notes, move the ticket to review, and write the success report.
+- A failure: read `gh pr checks <number>` and the failing job's log (`gh run view <run-id> --log-failed`).
+  - Formatter only: run the formatter, commit and push the way `launch` does. Not a cycle.
+  - Infrastructure (a runner crash, network trouble, a timeout unrelated to the diff): `gh run rerun <run-id> --failed`, once per check. Not a cycle, but a second failure is a real one.
+  - Anything else: apply the cycle rule with the failure details.
 
 ## Reporting
 
 ### Success
 
-State that the loop finished clean: cycles used, review clean, CI green, and the PR URL, plus anything the harness notes add.
+```markdown
+## Build loop: done
+
+- **PR:** <full PR URL>
+- **Cycles:** <n> of <cap>
+- **Review:** clean
+- **CI:** green (or: no checks configured)
+- **Ticket:** <assignee, state, anything skipped and why>
+- **Decisions to check:** <each design decision made without asking, or "none">
+```
+
+Add anything the harness notes add.
 
 ### Hand-back (cap reached or blocked)
 
-Say plainly why it stopped and what's left for me. If it stopped on **review findings**, print them in the `inspect` skill's report format under this heading:
+Say why it stopped and what's left for me. For review findings, print them in the `inspect` report format with its heading and summary line swapped for:
 
-> ## Build loop — stopped at cycle cap
->
-> Ran N cycle(s). Unresolved review findings:
->
-> ---
->
-> ### `<path>`
->
-> #### 1. <Reason tag> — <one-line description>
->
-> **Where:** `<path>:<line>` (or `<path>:<start>-<end>`)
->
-> **Why:** <one or two sentences on what goes wrong and when>
->
-> **Fix:** <prose on the same line, or a fenced replacement block on the next line>
->
-> ---
->
-> #### 2. <Reason tag> — <one-line description>
->
-> **Where:** `<path>:<line>`
->
-> **Why:** …
->
-> **Fix:** …
->
-> ---
->
-> ### `<next path>`
->
-> #### 3. <Reason tag> — <one-line description>
->
-> …
->
-> ---
+```markdown
+## Build loop: stopped at cycle cap
 
-Layout rules:
+Ran N cycle(s). Unresolved review findings:
+```
 
-- **Sections.** One `###` heading per file, files ordered by path, findings within a file in ascending line order. A `---` rule follows the summary line and closes every finding, so every boundary — finding to finding, file to file — is a horizontal rule.
-- **Numbering.** Sequential across the whole report (1…N), not per file, so any finding can be referred to as "finding 3".
-- **Heading.** The reason tag is the lens name (Correctness, Security, Rules, Performance, Simplicity), then the one-line description.
-- **Where.** `path:line` refs (clickable) — never GitHub blob URLs.
-- **Why.** What goes wrong and when. For a rule finding, quote the rule and its file path here.
-- **Fix.** Small self-contained fix: a fenced block with the replacement, only if applying it fully resolves the finding. Larger/multi-location fixes: describe in prose. If there is no concrete fix to suggest, omit the line.
-- One finding per unique issue; no duplicates.
-
-If it stopped on **CI failure**, report which checks failed, the key log excerpts, cycles used, and the PR URL.
+For a CI failure, give the failing checks, the key log lines, the cycles used and the PR URL. When blocked, say which of the three kinds it was and what you need.
 
 ## Notes
 
-- This skill never posts review findings to the PR or any ticket — beyond the ticket bookkeeping, the only writes are the push and the draft PR in Phase 4, plus any on-green step the harness notes add.
-- The review scope always covers the full branch diff each cycle, so fixes can't silently regress previously-clean code.
+Don't post review findings to the PR or to a ticket.

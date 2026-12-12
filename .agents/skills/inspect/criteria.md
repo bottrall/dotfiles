@@ -1,72 +1,69 @@
 # Review Criteria
 
-The single source of truth for what a change is graded on. The builder reads it before writing code, every reviewer applies it, and every validator checks findings against it. Same text, same bar, no surprises.
+What a change gets graded on. The builder checks its own work against all of it, each reviewer owns one lens, and validators check findings against it. Every lens applies the bar and the false-positive list below.
 
 ## Priority
 
-When two criteria genuinely conflict on the same code, the higher-ranked one wins. A criterion only enters a conflict if the concern meets **the bar** below — a hypothetical, minor, or speculative concern never outranks anything.
+When two criteria really conflict on the same code, the higher one wins. A concern only counts in a conflict if it meets the bar. A hypothetical or minor one doesn't outrank anything.
 
-1. **Correctness** — the code does what the task requires and does not break what already worked.
-2. **Security** — no exploitable defect in the changed code.
-3. **Rules compliance** — the project's rule files are followed.
-4. **Performance** — no major performance defect. Readability beats a small performance win.
-5. **Simplicity** — nothing the change could drop or collapse; idiomatic for its language and framework.
+1. Correctness: the code does what the task needs and doesn't break what already worked.
+2. Security: no exploitable defect in the changed code.
+3. Rules compliance: the project's rule files are followed.
+4. Performance: no major performance defect. Readability beats a small win.
+5. Simplicity: nothing the change could drop or collapse, and idiomatic for its language and framework.
 
-Worked examples of the conflict rule:
-
-- A rule file mandates dependency injection. The simplicity lens sees the injected collaborator as needless indirection. Rules (3) beats simplicity (5): keep the injection.
-- A guard re-validates a value that already arrived validated at a trust boundary. Security only enters the conflict if the missing check would be an actual defect. It would not, so simplicity (5) wins: drop the redundant guard.
-- A memoization cache makes a hot path faster but hides a stale-read bug. Correctness (1) beats performance (4): fix or remove the cache.
+E.g. a rule file requires dependency injection and simplicity sees it as needless indirection: rules wins, so keep it. A guard re-validates a value already validated at a trust boundary: the missing check wouldn't be a real security defect, so simplicity wins and the guard goes.
 
 ## Lenses
 
-Each lens is scoped to **the changed code only**. Pre-existing issues outside the diff are out of scope for every lens.
+1. **Correctness.** Obvious, significant bugs in the diff: code that won't compile or parse (syntax, types, missing imports, unresolved references), or logic that's wrong whatever the input. A targeted check is fine (a typecheck, or the tests for the changed files). A full build or test suite isn't.
 
-1. **Correctness** — obvious, significant bugs in the diff itself: code that will not compile or parse (syntax, type errors, missing imports, unresolved references), or logic that will definitely produce wrong results regardless of input. Judged from the diff without reading outside context.
+2. **Security.** Injection (SQL, command, template), broken authn or authz, secrets in code, unsafe deserialization, SSRF, path traversal, unvalidated untrusted input at a trust boundary, and similar.
 
-2. **Security** — injection (SQL/command/template), broken authn/authz, secrets or credentials in code, unsafe deserialization, SSRF, path traversal, missing validation of **untrusted** input at a trust boundary, unsafe use of untrusted data, and similar.
+3. **Rules compliance.** Audit the changed code against the discovered rule files. A rule file governs everything under its owning directory unless the rule narrows that.
 
-3. **Rules compliance** — audit the changed code against the discovered rule files; a rule file governs the files under its owning directory unless the rule itself scopes them more narrowly. Every rule check ends in a **catalog**: what the rule governs in this diff, each item with a verdict — or a count plus the method used, when the set is too large to itemize. Counts must be recomputable from the diff (`grep`-able claims, not unverifiable prose), and the catalog must be the coarsest that still proves the audit ran — a mostly-compliant inventory collapses to a count. Findings-only audits cannot distinguish "checked everything" from "checked nothing"; the catalog can. What the governed artifact classes are comes from the project's rule files — these criteria name none. A non-compliant item is a finding at the bar below: unambiguous → Tier 1, judgement → Tier 2. A rule that cannot name what it governs is not yet a rule — report the rule itself.
+   Every rule check ends in a **catalog**: what the rule governs in this diff, with a verdict for each item. When the set is too big to list, give a count you could reproduce with `grep` and the method. Use the coarsest catalog that still proves the audit happened, so a mostly compliant set becomes a count.
 
-4. **Performance** — N+1 queries, missing pagination or indexes, accidental O(n²) or repeated work in loops, unnecessary allocations, blocking I/O on hot paths, and similar. Major issues only.
+   A non-compliant item is Tier 1 if it's unambiguous and Tier 2 if it's a judgement call. For a principle rule (one that needs judgement, like a comment policy), assume every added item fails until you can say why it passes. For a comment, that's why a rename or restructure couldn't carry its meaning. The catalog lists each item with that reason instead of a count.
 
-5. **Simplicity / idiom** — what the changed code could drop or collapse (dead code, redundant branches, needless abstraction, duplication) and where it diverges from the idioms of its language or framework, per the project's conventions and rule files. Every finding must name a concrete, mechanical change and the idiomatic replacement — never a vague "could be cleaner."
+   If a rule can't say what it governs, report the rule itself.
+
+4. **Performance.** N+1 queries, missing pagination or indexes, accidental O(n²) or repeated work in loops, unnecessary allocations, blocking I/O on hot paths, and similar. Major issues only.
+
+5. **Simplicity / idiom.** What the changed code could drop or collapse (dead code, redundant branches, needless abstraction, duplication), and where it goes against its language's or framework's idioms as the project uses them. That includes the approach: a new mechanism (an event, a parameter, a special case, a sentinel) where an existing one would do, and hunks the task doesn't need. Every finding names a concrete replacement. Removing code the diff made unused is Tier 2 at most, since it's the owner's call whether it belongs in this change.
 
 ## The bar
 
-Findings come in two tiers, split by one question: **is this certain, or is it a judgement the owner would plausibly make?**
+Is it certain, or a judgement call the owner would plausibly make?
 
-### Tier 1 — HIGH SIGNAL (sends the loop back)
+### Tier 1: HIGH SIGNAL (sends the loop back)
 
-Flag a finding only when at least one of these holds:
+- It won't compile or parse.
+- It will definitely give wrong results.
+- It's a clear security or performance defect.
+- It's an unambiguous rule violation you can quote with its file path.
+- It's a concrete, clearly beneficial simplification or idiom fix with a specific replacement.
 
-- The code will fail to compile/parse (syntax, type errors, missing imports, unresolved references).
-- It will definitely produce wrong results regardless of input (clear logic error).
-- It is a clear security or performance defect in the changed code.
-- It is an unambiguous rule violation that can be quoted with its source file path.
-- It is a concrete, clearly-beneficial simplification or idiom fix with a specific replacement.
+A false positive here can cost a whole build cycle.
 
-A false positive at this tier costs a whole build cycle and erodes trust.
+### Tier 2: In-passing (reported, fixed without a cycle)
 
-### Tier 2 — In-passing (reported, fixed without a cycle)
+A cheap, safe judgement call. Only the Rules and Simplicity lenses have one:
 
-A judgement-call finding on the changed code that is cheap and safe to apply:
+- An item that fails a principle rule in a way that takes judgement, e.g. a comment that restates the code, repeats the signature, narrates history or sits in the wrong place.
+- A small departure from a written convention (naming, idiom), with a concrete replacement.
 
-- A classification from the catalog of a principle rule: the item fails a policy the project's rule files state in a way that requires judging weight rather than matching a form — for example, where a project defines a comment policy, an item that restates the code, repeats a type the signature states, narrates history, or sits in the wrong place.
-- A small divergence from a written convention (naming, idiom) with a concrete replacement.
-
-Tier 2 findings are not adversarially validated and do not send the loop back — they are fixed in passing before launch. The bar for reporting one is lower: would the owner plausibly rule this way? The cost of a false positive is seconds; the cost of silence is the owner re-catching it by hand after launch, which has happened repeatedly. Subjective style preferences with no anchor in a rule file or the project's conventions are still not findings at any tier.
-
-Do **not** flag (either tier): issues that only manifest for specific unstated inputs or state, speculative improvements, or anything not real.
+The bar is whether the owner would plausibly agree. A false positive costs seconds, and a miss means I catch it by hand. A Tier 2 fix never adds a comment.
 
 ## Never flag (false-positive list)
 
-- Pre-existing issues (outside the diff).
-- Something that looks like a bug but is actually correct.
-- Issues a linter will catch (do not run the linter to verify).
-- General code-quality gaps (e.g. lack of test coverage) unless a rule file explicitly requires otherwise.
-- Issues silenced deliberately in the code (e.g. a lint-ignore comment).
+- Pre-existing issues outside the diff.
+- Something that looks like a bug but is correct.
+- Issues that only show up for inputs or state nobody mentioned, speculative improvements, or style preferences nothing in the project backs.
+- Issues a linter will catch. Don't run the linter to check.
+- General quality gaps (e.g. missing tests), unless a rule file asks for it.
+- Issues deliberately silenced in the code (e.g. a lint-ignore comment).
 
 ## For the builder
 
-Before review, self-review your diff against every lens at the stated bar, in priority order, and fix what you find. Do **not** add code to pre-empt a lens the bar would not trigger — defensive checks on trusted data, speculative abstractions, or premature optimisation trade a phantom finding for a real simplicity one.
+Before review, check your own diff against every lens in priority order and fix what you find. Don't add code to head off a lens the bar wouldn't trigger (defensive checks on trusted data, speculative abstractions, early optimisation), and don't add a comment where a rename or restructure would do.

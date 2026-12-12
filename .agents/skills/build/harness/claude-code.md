@@ -1,12 +1,4 @@
-# build — Claude Code notes
+# build: Claude Code notes
 
-- **Skills directory:** `~/.claude/skills`, so the criteria are at `~/.claude/skills/inspect/criteria.md`.
-- **Progress tracking:** create a todo list before starting.
-- **Rule files** (Phase 2): `CLAUDE.md`, `.claude/CLAUDE.md`, and `.claude/rules/**`.
-- **Running another skill** (`inspect` in Phase 3, `launch` in 4a): invoke it via the Skill tool.
-- **CI green** (4b): no extra step — the PR stays a draft.
-
-## Phase 1
-
-- **Getting onto the branch:** ensure you're in a worktree, on the branch.
-- **Report:** also the worktree path.
+- Phase 1: make sure you're in a worktree, on the branch, and include the worktree path in the report.
+- CI (4b): run `gh pr checks <number> --watch` with `run_in_background` and end your turn. You'll be woken when it exits.

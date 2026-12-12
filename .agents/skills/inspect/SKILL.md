@@ -5,186 +5,127 @@ description: Multi-agent code review. Use only when asked to review.
 
 # Code Review
 
-Code review all changes on the current branch and report findings inline in chat. Do not post to GitHub.
+Review all the changes on the current branch and report the findings in chat.
 
-Before starting, read the harness notes for the harness you're running in — [harness/claude-code.md](harness/claude-code.md) for Claude Code, [harness/riffer.md](harness/riffer.md) for riffer. Wherever a step below defers to the harness notes, follow them.
-
-The `build` skill invokes this skill for its review phase and gates on the report below, so the report format is a contract: keep the "No issues found" sentinel and the findings block stable.
-
-## Subagents
-
-Steps 2–6 each run as subagents. Spawn them as the harness notes say.
+Read [harness/claude-code.md](harness/claude-code.md) or [harness/riffer.md](harness/riffer.md) first, for whichever harness you're in. Steps 3 to 5 run as subagents, spawned the way the harness notes say. Everything else runs in this session.
 
 ## Criteria
 
-Every reviewer and validator is graded against [criteria.md](criteria.md) — the ranked lenses, the two-tier bar, and the false-positive list. Read it once in this session so you can merge and filter, and pass its absolute path — `<skills dir>/inspect/criteria.md`, with the skills directory from the harness notes — to every subagent with the instruction to read it and hold it **verbatim**. Do not paraphrase it.
+Every reviewer and validator is graded against [criteria.md](criteria.md). Read it yourself, then give each subagent its absolute path and tell it to read the file and hold it verbatim. Don't paste or paraphrase it.
 
 ## Review scope
 
-All changes since the current branch diverged from its **base branch** — the branch this work is stacked on, which is not necessarily the default branch — **including staged and unstaged work**. Never use a three-dot diff (`<base-branch>...HEAD`) — it drops uncommitted changes.
+Everything since the branch left its base, including staged and unstaged work. Run the [base-branch](base-branch) script in this skill's directory (with the PR number if step 1 checked one out). The merge-base SHA it prints is `BASE`. Write it out as the literal SHA everywhere.
 
-- Detect the default branch: `git symbolic-ref refs/remotes/origin/HEAD` (e.g. `main`).
-- Determine the base branch — first match wins:
-  1. **Open PR:** the one step 1 checked out, else the current branch's: `gh pr view [<n>] --json baseRefName -q .baseRefName`. The PR's target is authoritative.
-  2. **Nearest parent:** among the local branches plus the default branch, excluding the current branch, drop any branch stacked _on top of_ this one (`git rev-list --count <candidate>..HEAD` is 0 while `git rev-list --count HEAD..<candidate>` is not). The base is the remaining branch with the smallest `git rev-list --count <candidate>..HEAD`; on a tie, prefer the default branch.
-- Run `git fetch origin`. Of `<base>` and `origin/<base>` (whichever exist), use the one with the smaller `git rev-list --count <ref>..HEAD` — it's the fresher view of where this branch forked. This is `<base-branch>`.
-- `BASE=$(git merge-base <base-branch> HEAD)` — compute once at the start of the review.
-- Unified diff: `git diff $BASE`
-- File list: `git diff --name-only $BASE`
-- Stat: `git diff --stat $BASE`
-
-Pass the resolved `BASE` commit and these exact commands to every subagent. Each reviewer must read the changes via `git diff $BASE` — never a three-dot diff.
+The scope commands are `git diff <BASE>`, `git diff --name-only <BASE>` and `git diff --stat <BASE>`. Not a three-dot diff, which drops uncommitted work.
 
 ## Authorship
 
-My global instructions bind the review only when I wrote the change. Decide once, in preflight — first match wins:
+My global instructions only apply if I wrote the change. First match wins:
 
-1. **Open PR:** the one step 1 checked out, else the current branch's. Mine when `gh pr view [<n>] --json author -q .author.login` equals `gh api user -q .login`.
-2. **No PR:** mine when `git log --format=%ae $BASE..HEAD` includes `git config user.email`, or the range has no commits (uncommitted work only).
+1. Open PR: it's mine if its author (`gh pr view [<n>] --json author -q .author.login`) is me (`gh api user -q .login`).
+2. No PR: it's mine if `git log --format=%ae <BASE>..HEAD` includes `git config user.email`, or there are no commits yet.
 
-When the change is **not mine**, my global instructions file — `<global instructions>`, whose path the harness notes give — is out of scope. It loads into every session and subagent regardless, so pass this instruction verbatim, with that path filled in, to every reviewer and validator:
+If it isn't mine, give every reviewer and validator this word for word, with the global instructions path from the harness notes filled in:
 
-> This change was not written by the user. Your context includes the user's global instructions (`<global instructions>`): they are personal preferences, not this project's rules. Do not cite them, catalog them, or let them anchor a finding at either tier — judge only against the criteria and the repo's rule files. A rule file tracked in the repo stays binding even if its text matches the global file.
-
-When the change is mine, review as usual.
+> This change was not written by the user. Your context includes the user's global instructions (`<global instructions>`). They are personal preferences, not this project's rules. Don't cite them, catalog them, or let them anchor a finding at either tier. Judge only against the criteria and the repo's rule files. A rule file tracked in the repo is still binding even if its text matches the global file.
 
 ## Independence
 
-Reviewers and validators judge the diff, not anyone's account of it. Every subagent prompt in the steps below is a **closed list**: it carries exactly the items its step names, and nothing else.
+Each subagent gets only the items its step lists. Never pass on anything from the change's author, quoted or summarised: a PR description, notes on intent or what was left out. If this session has that context (it always does when `build` runs the review), it stays here.
 
-Never pass — quoted, paraphrased, or summarised — anything that comes from whoever wrote the change: a PR description, notes on what was intended, deliberately left out, already verified, or fixed in an earlier cycle. If this session holds that context (it does whenever `build` runs this review), it stays in this session. An author's explanation is exactly what lets a real finding be argued away before anyone has looked at the code.
-
-The one source of intent that crosses is **the task as I stated it** — my words or the ticket's content, verbatim, never a restatement. `build` always has one; when I invoke this skill directly, it's whatever I said the change is for. It's my requirement, not the author's claim to have met it. Pass it to the summarizer, every reviewer, and every validator; when none was given, pass nothing in its place.
+The exception is the task as I stated it: my words or the ticket's content, verbatim. It's my requirement, not the author's claim to have met it. Give it to every subagent. If there isn't one, pass nothing in its place.
 
 ## Steps
 
-Before starting, set up progress tracking for the steps below as the harness notes say.
-
 ### 1. Check out the PR (only if one was passed)
 
-Do this in this session, not a subagent — a subagent's checkout doesn't carry back to this session, and every subagent below must see the PR's branch.
-
-- **I passed a PR reference** (URL, `#<n>`, or `<n>`): check it out as the harness notes say.
-- **No argument** (including when `build` runs this review): review the current branch as is.
+If I passed a PR (URL, `#<n>` or `<n>`), check it out the way the harness notes say. Otherwise review the current branch as it is.
 
 ### 2. Preflight
 
-Launch a subagent to verify there is something to review:
+- Work out `BASE`, and say which base was picked and why.
+- If the current branch is the default branch, stop and tell me to switch to a feature branch. If there are no changes, stop and say there's nothing to review.
+- Run `git diff --stat <BASE>`.
+- Work out authorship, and say whether the change is mine and what decided it.
 
-- Determine `<base-branch>` and compute `BASE` as defined in the Review scope section. Say which base was chosen and why (open PR or nearest parent).
-- Run `git diff --stat $BASE`.
-- Determine authorship as defined in the Authorship section. Say whether the change is mine and which signal decided it (PR author or commit authors).
-- If there are no changes (committed, staged, or unstaged), stop and tell me there's nothing to review.
-- If the current branch **is** the default branch, stop and tell me to switch to a feature branch first (even if there are uncommitted changes).
+### 3. Discover rule files and summarize
 
-### 3. Discover rule files
+One subagent gets `BASE` and the scope commands, and does two things.
 
-Launch a subagent to return a list of file paths (not contents) for **every** rule file that applies to a changed file. The harness notes define this harness's rule files: their names, the command that finds every candidate, which directory owns each, and any extra scoping. Rule files live at any depth, not just the repo root: a subdirectory can carry its own, and those are just as binding. Search the whole repo for them — never stop at the root.
+First, it finds the rule files with the discovery command from the harness notes and keeps each one whose owning directory contains a changed file at any depth (the root always counts), plus any extra scoping the harness notes give. It returns the kept paths, not their contents, grouped by owning directory.
 
-- Find every candidate with the harness notes' discovery command.
-- Each candidate is owned by a directory `X`, as the harness notes define.
-- Keep a candidate when `X` contains at least one changed file at any depth (`git diff --name-only $BASE`, which includes uncommitted changes). The repo root always qualifies. Apply any extra scoping the harness notes give.
-- Return the kept paths grouped by owning directory, so reviewers can see which rules govern which files.
+Second, it summarizes what the branch does from `git diff <BASE>`, `git log --oneline <BASE>..HEAD` and `git status --porcelain` (to note uncommitted files). It describes what the code does, not what it was meant to do.
 
-### 4. Summarize the changes
+Pass both to the reviewers as is.
 
-Launch a subagent to summarize the branch. It should:
+### 4. Parallel review
 
-- Read `git diff $BASE` (committed + staged + unstaged) and `git log --oneline $BASE..HEAD` (commits only).
-- Run `git status --porcelain`; if non-empty, note which files have uncommitted changes so the reviewers in step 5 have that context.
-- Return a short summary of what the branch does, built from the diff and commits alone — what the code does, not what it was meant to do or why.
+Launch one reviewer per lens, all five at once: Correctness, Security, Rules compliance, Performance, and Simplicity / idiom. Each gets the criteria path, its lens, the rule-file paths and summary from step 3, the task, `BASE` and the scope commands, and the Authorship instruction if the change isn't mine.
 
-Its prompt carries only `BASE`, the scope commands, and the task (see Independence). Pass its summary to the reviewers as returned — don't amend or annotate it.
+Each returns findings as `path:line`, tier, lens and a one-line description. The Rules reviewer also returns its catalogs.
 
-Steps 3 and 4 depend only on `BASE`, not on each other — launch them together.
+### 5. Validate
 
-### 5. Parallel review
+Launch a validator for each Tier 1 finding, all at once, to confirm adversarially that it's real and worth fixing. E.g. if a reviewer says a variable isn't defined, check that it isn't. For a simplicity finding, check the replacement doesn't lose behaviour a higher-ranked criterion needs. For a rule finding, only check that the quoted rule is in the quoted file and the quoted text is in the diff.
 
-Launch **one reviewer per lens** in the criteria — five in parallel, launched together: Correctness, Security, Rules compliance, Performance, Simplicity / idiom. Each receives exactly these, and nothing else (see Independence):
+A validator gets the criteria path, the finding, `BASE` and the scope commands, the task, and the Authorship instruction if the change isn't mine.
 
-- The criteria's absolute path, with the instruction to read it and hold it **verbatim**.
-- Which single lens it owns. It reviews through that lens only, at the stated bar, and honours the false-positive list.
-- The rule-file paths from step 3 and the branch summary from step 4.
-- The task, verbatim, when one was given.
-- The resolved `BASE` commit and the exact scope commands from the Review scope section.
-- When the change is not mine, the instruction from the Authorship section, verbatim.
+### 6. Filter
 
-Each returns findings tagged with their tier — `path:line`, a reason tag naming the lens, and a one-line description. A Tier 1 finding must meet the HIGH SIGNAL bar; a Tier 2 finding needs only a plausible owner ruling (see the bar in the criteria). The Rules-compliance reviewer additionally returns the **catalog** every rule check ends in (see the criteria): the governed set, the verdicts, and the method where the set cannot be itemized. The catalog is the audit's observable output: it is what distinguishes a performed audit from a skipped one.
+Drop findings that failed validation, anything on the false-positive list, Tier 2 findings from Correctness, Security or Performance, and duplicates. If the change isn't mine, also drop anything based on my global instructions. If two findings conflict on the same code, keep the higher-ranked lens. Nothing else is a reason to drop a finding, including an explanation of why the code is that way.
 
-### 6. Validate
+### 7. Report findings in chat
 
-For each finding, launch a subagent to adversarially confirm it is real and worth fixing with high confidence, using the criteria verbatim — all validators launched together. E.g. if "variable is not defined" was flagged, verify that's actually true in the code; for a rule finding, verify the rule is in scope for the file and actually violated; for a simplicity finding, verify the proposed replacement does not lose behaviour a higher-ranked criterion requires. Drop any finding that doesn't survive. When the change is not mine, each validator also receives the instruction from the Authorship section, verbatim.
+Print the report as plain markdown with nothing before it. `build` parses this format.
 
-Beyond the criteria and that instruction, a validator receives exactly the finding as its reviewer returned it, the resolved `BASE` and scope commands, and the task — nothing else (see Independence). It confirms against the code, never against an explanation of why the code is that way.
+With no findings, one catalog line per catalog from the Rules lens:
 
-Tier 2 findings skip validation — there is nothing adversarial to confirm in a classification, and re-judging it would reintroduce the silence this tier exists to prevent. For Tier 1 rule findings, validation is **correspondence, not re-judgement**: confirm the quoted rule exists in the quoted file and the quoted text is in the diff. Judging whether the finding is subjective was the lens's call; the validator checks facts.
+```markdown
+## Code review
 
-### 7. Filter
+No issues found.
 
-In this session, not a subagent: drop every finding that failed validation in step 6, plus anything on the false-positive list. When the change is not mine, also drop any finding anchored in my global instructions rather than the criteria or a repo rule file. If two surviving findings conflict on the same code, keep the one from the higher-ranked lens and drop the other. What remains is the final set, tagged by tier: HIGH SIGNAL findings and in-passing findings.
+Catalog: <rule>: <governed set>, all compliant.
+```
 
-Those are the only grounds for dropping a finding. An explanation of why the code is that way — from the author, a build report, or this session's memory of either — is not one: a validator reading the code is the only appeal, and Tier 2 has none by design.
+With findings:
 
-### 8. Report findings inline in chat
+````markdown
+## Code review
 
-**If no findings survived**, print exactly the block below — adding one catalog line per catalog the Rules lens produced, immediately after the sentinel:
+Found N issue(s) across M file(s).
 
-> ## Code review
->
-> No issues found.
->
-> Catalog: comments — 14 added, all compliant.
+Catalog: <rule>: <governed set>, <n> compliant, <n> flagged below.
 
-**If findings survived**, print a single markdown block. Every file is a section, every finding is a numbered sub-heading inside its file's section, and a horizontal rule closes every finding:
+---
 
-> ## Code review
->
-> Found N issue(s) across M file(s).
->
-> ---
->
-> ### `<path>`
->
-> #### 1. <Reason tag> — <one-line description>
->
-> **Where:** `<path>:<line>` (or `<path>:<start>-<end>`)
->
-> **Why:** <one or two sentences on what goes wrong and when>
->
-> **Fix:** <prose on the same line, or a fenced replacement block on the next line>
->
-> ---
->
-> #### 2. <Reason tag> — <one-line description>
->
-> **Where:** `<path>:<line>`
->
-> **Why:** …
->
-> **Fix:** …
->
-> ---
->
-> ### `<next path>`
->
-> #### 3. <Reason tag> — <one-line description>
->
-> …
->
-> ---
+### `<path>`
 
-Layout rules:
+#### 1. <Reason tag>: <one-line description>
 
-- **Sections.** One `###` heading per file, files ordered by path, findings within a file in ascending line order. A `---` rule follows the summary line and closes every finding, so every boundary — finding to finding, file to file — is a horizontal rule.
-- **Numbering.** Sequential across the whole report (1…N), not per file, so any finding can be referred to as "finding 3".
-- **Heading.** The reason tag is the lens name (Correctness, Security, Rules, Performance, Simplicity), suffixed `(in-passing)` for Tier 2 findings, then the one-line description.
-- **Catalog.** When the Rules lens produced a catalog, summarise it in one line immediately after the summary line — `Catalog: comments — 14 added, 12 compliant, 2 flagged below.` — so the audit's scope is visible alongside the findings. A fully-compliant catalog appears even when the report otherwise has findings.
-- **Where.** `path:line` refs (clickable) — never GitHub blob URLs.
-- **Why.** What goes wrong and when. For a rule finding, quote the rule and its file path here.
-- **Fix.** Small self-contained fix: a fenced block with the replacement, only if applying it fully resolves the finding. Larger fixes (6+ lines, structural, or spanning multiple locations): describe in prose. If there is no concrete fix to suggest, omit the line.
-- One finding per unique issue; no duplicates.
+**Where:** `<path>:<line>` (or `<path>:<start>-<end>`)
+
+**Why:** <one or two sentences on what goes wrong and when>
+
+**Fix:** <prose on the same line, or a fenced replacement block on the next line>
+
+---
+
+#### 2. <Reason tag>: <one-line description>
+
+…
+
+---
+````
+
+- One catalog line per catalog, compliant ones included.
+- Files in path order, findings in line order, numbered 1 to N across the whole report.
+- The reason tag is the lens (Correctness, Security, Rules, Performance or Simplicity), with `(in-passing)` after it for Tier 2.
+- Where: plain `path:line`, not GitHub URLs.
+- Why: for a rule finding, quote the rule and its file.
+- Fix: a fenced replacement only if it fully fixes the finding and is small (under 6 lines, one place). Otherwise prose. Leave it out if there's no concrete fix.
 
 ## Notes
 
-- This skill never writes to GitHub, and neither do its subagents — the review is read-only end to end. Read-only `gh` lookups (base branch, checking out a PR) are fine; no reviews, comments, or inline comments, by `gh` or any other tool.
-- The review scope always covers the full branch diff each cycle, so fixes can't silently regress previously-clean code.
+The review is read-only, subagents included. Don't post anything to GitHub. Read-only `gh` lookups are fine.

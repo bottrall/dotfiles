@@ -1,3 +1,3 @@
-# html-report — Claude Code notes
+# html-report: Claude Code notes
 
-- **Delivery:** publish the saved HTML file as a Claude Artifact with the Artifact tool, and give me the artifact link.
+- Delivery: publish the report as a Claude Artifact with the Artifact tool, and give me the link. To update it, republish the same file so the link doesn't change.

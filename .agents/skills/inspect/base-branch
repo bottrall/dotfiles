@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Resolve the current branch's base and merge-base, so skills don't re-derive
+# them with loops and command substitutions.
+#
+# usage: base-branch [<pr>]
+#
+# Prints key-value lines:
+#   default <name>      the remote's default branch, e.g. main
+#   current <name>      the checked-out branch
+#   base <name>         the branch this one is stacked on (bare name, no origin/)
+#   reason <text>       "PR #<n>" or "nearest parent"
+#   ref <ref>           base or origin/base, whichever is fresher
+#   merge-base <sha>    git merge-base <ref> HEAD; pass this SHA on as is
+#
+# The base is the open PR's target when there is one; otherwise the nearest
+# local branch (or the default branch) this one forked from, ignoring branches
+# stacked on top of it. Exits 1 with a message on stderr if git can't answer.
+set -uo pipefail
+
+pr=${1:-}
+
+count() { git rev-list --count "$1" 2>/dev/null; }
+
+default=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null) || {
+  echo "no origin/HEAD; run: git remote set-head origin --auto" >&2
+  exit 1
+}
+default=${default#origin/}
+current=$(git branch --show-current)
+
+git fetch --quiet origin 2>/dev/null || true
+
+if pr_base=$(gh pr view ${pr:+"$pr"} --json number,baseRefName -q '"\(.number) \(.baseRefName)"' 2>/dev/null) && [ -n "$pr_base" ]; then
+  read -r pr_number base <<<"$pr_base"
+  reason="PR #$pr_number"
+else
+  # Nearest parent: fewest commits between it and HEAD, skipping branches
+  # stacked on top of this one; the default branch wins a tie.
+  base=$(
+    { echo "$default"; git for-each-ref --format='%(refname:short)' refs/heads; } |
+      awk -v cur="$current" '$0 != cur && !seen[$0]++' |
+      while read -r cand; do
+        git rev-parse --verify --quiet "$cand" >/dev/null || git rev-parse --verify --quiet "origin/$cand" >/dev/null || continue
+        ref=$cand
+        git rev-parse --verify --quiet "$cand" >/dev/null || ref=origin/$cand
+        ahead=$(count "$ref..HEAD") behind=$(count "HEAD..$ref")
+        [ "$ahead" = 0 ] && [ "$behind" != 0 ] && continue
+        tie=$([ "$cand" = "$default" ] && echo 0 || echo 1)
+        echo "$ahead $tie $cand"
+      done | sort -n -k1,1 -k2,2 | head -n 1 | cut -d' ' -f3
+  )
+  reason="nearest parent"
+fi
+
+[ -n "${base:-}" ] || { echo "could not determine a base branch" >&2; exit 1; }
+
+# Of <base> and origin/<base>, the one closer to HEAD is the fresher view of
+# where this branch forked.
+ref=$(
+  for r in "$base" "origin/$base"; do
+    git rev-parse --verify --quiet "$r" >/dev/null && echo "$(count "$r..HEAD") $r"
+  done | sort -n | head -n 1 | cut -d' ' -f2
+)
+[ -n "$ref" ] || { echo "neither $base nor origin/$base exists" >&2; exit 1; }
+
+merge_base=$(git merge-base "$ref" HEAD) || { echo "no merge-base between $ref and HEAD" >&2; exit 1; }
+
+printf 'default %s\ncurrent %s\nbase %s\nreason %s\nref %s\nmerge-base %s\n' \
+  "$default" "$current" "$base" "$reason" "$ref" "$merge_base"
