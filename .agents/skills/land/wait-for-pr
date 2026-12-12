@@ -7,20 +7,22 @@
 # usage: wait-for-pr <pr> <deadline-epoch> [--max-wait <seconds>] [--baseline <hash>]
 #
 # Prints one line, then exits with:
-#   0  changed          the PR moved — refresh it and run a pass
+#   0  changed          the PR moved; refresh it and run a pass
 #   1  idle             the deadline passed with nothing changed
 #   2  paused <hash>    --max-wait elapsed first; call again with --baseline <hash>
 #   3  error <message>  gh can't read the PR (bad PR, auth), or kept failing
 #
 # A change is: a push, a state, draft, or mergeability change, a new review
 # decision or review request, a new review or comment, a check failing, or CI
-# finishing. Individual checks passing along the way don't count.
+# finishing. Individual checks passing along the way don't count, and nor do
+# new checks starting. The baseline is "<hash>:<ci-pending>", so a paused call
+# still sees CI finish.
 set -uo pipefail
 
 pr=${1:?usage: wait-for-pr <pr> <deadline-epoch> [--max-wait <seconds>] [--baseline <hash>]}
 deadline=${2:?missing deadline (epoch seconds)}
 shift 2
-max_wait="" baseline=""
+max_wait="" baseline="" base_pending=""
 while [ $# -gt 0 ]; do
   case $1 in
     --max-wait) max_wait=$2; shift 2 ;;
@@ -28,6 +30,7 @@ while [ $# -gt 0 ]; do
     *) echo "error unknown argument: $1"; exit 3 ;;
   esac
 done
+case $baseline in *:*) base_pending=${baseline#*:} baseline=${baseline%%:*} ;; esac
 
 ci_interval=60 people_interval=300 retry_interval=30 give_up_after=1800
 
@@ -35,7 +38,10 @@ now() { date +%s; }
 min() { echo $(( $1 < $2 ? $1 : $2 )); }
 
 # Prints "<ci-pending> <fingerprint-hash>", or nothing while GitHub is still
-# computing mergeability (right after a push). Fails only if gh does.
+# computing an open PR's mergeability (right after a push). A merged or closed
+# PR always reports UNKNOWN, so that only counts as computing while it's open.
+# CI pending is kept out of the fingerprint; the loop tracks it separately so
+# checks starting don't wake it but CI finishing does. Fails only if gh does.
 poll() {
   local view
   # shellcheck disable=SC2016  # $ci_pending is jq, not shell
@@ -45,11 +51,11 @@ poll() {
       def pending: if .__typename == "StatusContext" then .state | IN("PENDING", "EXPECTED")
                    else .status != "COMPLETED" end;
       def failed: (.conclusion // .state) | IN("FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE");
-      if .mergeStateStatus == "UNKNOWN" then empty else
+      if .state == "OPEN" and .mergeStateStatus == "UNKNOWN" then empty else
         ([.statusCheckRollup[] | select(pending)] | length > 0) as $ci_pending
         | [ .state, .isDraft, .headRefOid, .mergeStateStatus, .reviewDecision,
             ([.reviewRequests[] | .login // .slug // .name] | sort | join(",")),
-            (.reviews | length), (.comments | length), $ci_pending,
+            (.reviews | length), (.comments | length),
             ([.statusCheckRollup[] | select(failed) | .name // .context] | sort | join(",")) ]
         | "\($ci_pending) \(map(tostring) | join("|"))"
       end') || return 1
@@ -86,10 +92,11 @@ while :; do
       read -r ci_pending hash <<<"$result"
       if [ -z "$baseline" ]; then
         baseline=$hash
-      elif [ "$hash" != "$baseline" ]; then
+      elif [ "$hash" != "$baseline" ] || { [ "$base_pending" = true ] && [ "$ci_pending" = false ]; }; then
         echo changed
         exit 0
       fi
+      base_pending=$ci_pending
       interval=$([ "$ci_pending" = true ] && echo "$ci_interval" || echo "$people_interval")
     fi
   else
@@ -107,7 +114,7 @@ while :; do
 
   remaining=$(( stop_at - $(now) ))
   if [ "$remaining" -le 0 ]; then
-    [ "$stop_at" -lt "$deadline" ] && { echo "paused $baseline"; exit 2; }
+    [ "$stop_at" -lt "$deadline" ] && { echo "paused $baseline:$base_pending"; exit 2; }
     echo idle
     exit 1
   fi

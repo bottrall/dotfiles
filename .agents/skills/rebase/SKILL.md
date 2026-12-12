@@ -6,55 +6,61 @@ disable-model-invocation: true
 
 # Rebase
 
-Rebase the current branch onto the latest `main` (or `master`) and resolve any conflicts.
+Rebase the current branch onto the latest default branch, or onto a target I name, and resolve any conflicts.
+
+## Inputs
+
+- Target (optional): a branch name, or a PR (URL, `#<n>` or `<n>`) whose head branch you rebase onto. Defaults to the default branch.
 
 ## Steps
 
 ### 1. Guard rails
 
-- Run `git branch --show-current` to get the current branch name.
-- **If the branch is `main` or `master`:** stop immediately and tell me you cannot rebase the default branch onto itself.
-- Run `git status` (never use `-uall`) to check for uncommitted changes.
-- **If the working tree is dirty:** stop and tell me to commit or stash first. Do not stash automatically.
+- Run the [base-branch](../inspect/base-branch) script in the `inspect` skill's directory. It prints the default branch, the current branch, its current base and the merge-base SHA.
+- If the current branch is the default branch, stop and tell me you can't rebase the default branch onto itself.
+- Run `git status` to check for uncommitted changes. If the working tree is dirty, stop and tell me to commit or stash first. Don't stash anything yourself.
+- If the branch's PR is in a merge queue or has auto-merge on (`gh pr view --json autoMergeRequest,mergeStateStatus`, or a queue label the repo's rule files mention), ask me before going any further. A force-push kicks it out of the queue.
 
-### 2. Detect the default branch
+### 2. Work out the target
 
-- Run `git symbolic-ref refs/remotes/origin/HEAD --short` to find the remote default (e.g. `origin/main`).
-- Use the branch name after `origin/` as `<base>` for the rest of the steps.
+- No target given: use the default branch.
+- A PR given: use its head branch (`gh pr view <n> --json headRefName -q .headRefName`).
 
 ### 3. Fetch the latest
 
-- Run `git fetch origin` so the rebase targets the freshest remote tip.
-- Run `git log --oneline HEAD..origin/<base>` to show what's being pulled in. If empty, stop and tell me the branch is already up to date.
+- `git fetch origin`.
+- `git log --oneline HEAD..origin/<target>` shows what's coming in. If it's empty and the target is the current base, stop and tell me the branch is already up to date.
 
 ### 4. Rebase
 
-- Run `git rebase origin/<base>`.
-- **If the rebase succeeds cleanly:** skip to step 6.
-- **If there are conflicts:** continue to step 5.
+- If the target is the current base: `git rebase origin/<target>`.
+- If the target is different (moving a stacked branch, or onto another PR): `git rebase --onto origin/<target> <merge-base>`, so only this branch's own commits move and the old base's don't come with them.
+- If it's clean, skip to step 6. If there are conflicts, go to step 5.
 
 ### 5. Resolve conflicts
 
-Repeat until the rebase is complete:
+Repeat until the rebase is done:
 
-- Run `git status` to list conflicted files.
-- For each conflicted file:
-  - Read the file and resolve the conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`).
-  - Preserve the intent of **both sides** where possible — never blindly take one side.
-  - If the resolution is non-obvious (semantic conflict, both sides changed the same logic), stop and ask me before guessing.
-- Run any relevant checks for the touched files (typecheck, lint, or tests) when feasible to confirm the resolution compiles.
-- Stage resolved files by name with `git add <file>` (never `git add -A` or `git add .`).
-- Run `git rebase --continue`.
-- If a commit becomes empty after resolution, run `git rebase --skip`.
+- Run `git status` to list the conflicted files.
+- For each one, read the conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) before picking anything, then resolve it:
+  - Keep the intent of both sides. Never take a whole file from one side without reading it.
+  - During a rebase the sides are swapped: `--ours` is the target you're rebasing onto, and `--theirs` is this branch's commit being replayed.
+  - Generated files and lockfiles: take either side, then regenerate them with the project's tool.
+  - Modify/delete conflicts: decide based on what the change that modified or deleted the file was trying to do. Don't just default to one side.
+  - If the right resolution isn't obvious (a semantic conflict, or both sides changed the same logic), stop and ask me instead of guessing.
+- Run whatever checks make sense for the touched files (typecheck, lint or tests) to make sure the resolution builds.
+- Stage the resolved files by path with `git add <file>` (no `git add -A` or `git add .`).
+- `GIT_EDITOR=true git rebase --continue`.
+- If a commit ends up empty after resolving, `git rebase --skip`.
 
-**If the rebase becomes unsalvageable:** run `git rebase --abort` to return to the pre-rebase state and tell me what went wrong.
+If the rebase gets beyond saving, `git rebase --abort` to get back to where you started, and tell me what went wrong.
 
-### 6. Force push
+### 6. Push
 
-- Run `git push --force-with-lease` to update the remote branch.
-- **If the branch has never been pushed:** use `git push -u origin <branch>` instead.
+- `git push --force-with-lease`, or `git push -u origin HEAD` if the branch has never been pushed.
+- If the target is different from the PR's base, retarget the PR with `gh pr edit --base <target>`.
 
 ### 7. Done
 
-- Run `git log --oneline origin/<base>..HEAD` to confirm the branch sits cleanly on top of `<base>`.
+- Run `git log --oneline origin/<target>..HEAD` to check the branch sits cleanly on top of `<target>`.
 - Print the result.

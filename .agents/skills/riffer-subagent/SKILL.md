@@ -5,61 +5,61 @@ description: Riffer subagent guide. Use before spawning any subagent.
 
 # Subagents on riffer
 
-A subagent is a headless riffer run: `riffer -p` in a child process — same settings, auth, AGENTS.md and skills as this session, fresh context, and only its report comes back. Caller skills (`inspect`, `land`) say **what** to spawn; this skill is **how**.
+A subagent is a headless riffer run: `riffer -p` in a child process. It has the same settings, auth, AGENTS.md and skills as this session, but a fresh context, and only its report comes back. The calling skills (`inspect`, `land`) say what to spawn. This skill covers how.
 
 ## When to spawn
 
-- **The subtask's reading would flood this session** — reviewing a diff, researching a topic, summarizing a branch. Only the child's report comes back; the reading stays in the child.
-- **The subtasks can run concurrently** — one reviewer per lens, one validator per finding. Each child is its own background job, so fan-out is real parallelism.
+- When the subtask's reading would flood this session, e.g. reviewing a diff, researching a topic or summarizing a branch. Only the child's report comes back. The reading stays with the child.
+- When subtasks can run at the same time, e.g. one reviewer per lens or one validator per finding. Each child is its own background job, so a fan-out really does run in parallel.
 
-Do it in-session when the subtask is trivial or needs context already accumulated here — every child pays a cold start.
+Do it in this session if the subtask is trivial or needs context you've already built up here. Every child pays for a cold start.
 
-Children are **read-only by convention**: they review, research, summarize, report. The driving session does all the mutating.
+Children are read-only by convention. They review, research, summarize and report. The driving session does all the changes.
 
 ## Spawn: one child per background job
 
-Each child is a `bash` call with `run_in_background: true`. The call returns a job id immediately and the job's exit is announced to this session — no pid files, no mktemp, no wait loop, no polling. Issue the spawn calls together so the children run concurrently.
+Each child is a `bash` call with `run_in_background: true`. The call returns a job id straight away, and the job's exit is announced to this session. Make the spawn calls together so the children run at the same time.
 
-Pass the prompt as an argument, write it to a file, or pipe it in — anything but the job's own stdin, which is empty in a background job (a heredoc inside the command string works too, since it's the shell's stdin, not the job's). A file is the low-friction default for long prompts: no shell quoting, and it survives for retries:
+Pass the prompt as an argument, write it to a file, or pipe it in. Anything works except the job's own stdin, which is empty in a background job. (A heredoc in the command string is fine, because that's the shell's stdin, not the job's.) A file is the easiest option for long prompts, since there's no shell quoting and it's still there if you need to retry:
 
 ```bash
 riffer -p < /tmp/child-security-prompt.md \
   > /tmp/child-security-report.md 2> /tmp/child-security-err.md
 ```
 
-- **Redirect the report to a file you named** — child stdout is streamed to the file as it is written, so the report is complete the moment the exit lands, and the exit notice alone carries only the last 2,000 bytes. Read the file for the full report.
-- **Keep stderr** — it carries the child's session id (for a later resume) and the only diagnostics when a child fails, including the exit-3 reason.
-- **Wrap with `timeout`** (`timeout 900 riffer -p …`) for a hard cap; a child killed by it reports `status=killed`. Add `--max-steps N` to bound a child that could loop.
+- Redirect the report to a file you named. The child's stdout streams to the file as it's written, so the report is complete as soon as the exit notice arrives. The notice itself only has the last 2,000 bytes, so read the file for the full report.
+- Keep stderr. It has the child's session id (for resuming later) and the only diagnostics if a child fails, including the reason for an exit 3.
+- Wrap it in `timeout` (`timeout 900 riffer -p …`) for a hard cap. A child killed that way reports `status=killed`. Add `--max-steps N` to cap a child that might loop.
 
 ## Collect
 
-The runtime delivers each exit as a notice: job id, status (`completed` for exit 0, `failed`, or `killed`), the command, the output path, and the last 2,000 bytes of output. Read the report file at the path you redirected stdout to. While a long child is still running, `bash_output` returns what it has written since the previous read; `bash_kill` stops a child that is wedged or no longer needed.
+The runtime sends each exit as a notice with the job id, the status (`completed` for exit 0, `failed`, or `killed`), the command, the output path, and the last 2,000 bytes of output. Read the report from the file you redirected stdout to. While a long child is still running, `bash_output` returns what it's written since the last read, and `bash_kill` stops a child that's stuck or no longer needed.
 
-Grade each child by exit code:
+Grade each child by its exit code:
 
-- **0** — the turn finished, and so did every follow-up turn.
-- **1** — runtime error (provider, network, tool exception). Retry once.
-- **2** — invocation or configuration failure: no credentials for a provider, unparseable settings/auth. An empty report; fix the environment rather than retrying blind.
-- **3** — the turn ended but did not complete (`max_steps`, `context_window`, `content_filter`, …), or the child's own background jobs passed its idle timeout; the reason is on stderr.
-- **130** — the child was interrupted.
+- 0: the turn finished, and so did every follow-up turn.
+- 1: runtime error (provider, network, tool exception). Retry once.
+- 2: invocation or configuration failure, e.g. no credentials for a provider, or settings or auth that won't parse. The report is empty. Fix the environment instead of retrying blind.
+- 3: the turn ended without completing (`max_steps`, `context_window`, `content_filter`, …), or the child's own background jobs passed its idle timeout. The reason is on stderr.
+- 130: the child was interrupted.
 
-Check the report's shape, not just its presence. A child that can't do its job still exits 0 — with a clarifying question as its "report". State the report's first-line marker in the prompt and treat non-conforming output as a failure; the retry's prompt answers the child's question.
+Check the report's shape as well as whether it exists. A child that can't do its job still exits 0, with a clarifying question as its "report". Put the report's first-line marker in the prompt, and treat anything that doesn't match as a failure. The retry's prompt answers the child's question.
 
-Keep fan-outs bounded — five to eight concurrent children; batch beyond that.
+Keep fan-outs to five to eight children at a time, and batch anything beyond that.
 
 ## Follow up on a child
 
-A saved child is resumable — the cheap retry when a child asked a clarifying question or stopped short, instead of paying the cold start again. Resume from the id: `riffer -p -r <id> "follow-up"`, which works from any directory. Capture the id at spawn: headless prints `session <id>` on stderr when the session starts (in `--json` mode it rides on the `session_start` record instead), so it is in the stderr file you kept — `grep -m1 '^session '` it. A `--no-save` child has no session to resume. Avoid `-c` for follow-ups — it continues the most recent session in the _current_ directory only, which is ambiguous after a parallel fan-out; it also reads as if it takes the prompt as its value, but `-c` is valueless and the prompt is just the `-p` argument.
+A saved child can be resumed. It's the cheap retry when a child asked a question or stopped short, because you don't pay for another cold start. Resume by id with `riffer -p -r <id> "follow-up"`, which works from any directory. Grab the id when you spawn: headless prints `session <id>` on stderr when the session starts (in `--json` mode it's on the `session_start` record instead), so it'll be in the stderr file you kept. `grep -m1 '^session '` finds it. Don't use `-c` for follow-ups. It continues the most recent session in the current directory, which is ambiguous after a fan-out.
 
 ## Children that run long
 
-Headless waits for background jobs a child leaves running: each exit hands the child a further turn, and the run ends only when no job is left. An idle timeout (`--job-idle-timeout`, 600s by default) kills stragglers and exits 3 — which is what keeps a dev server or a file watcher from holding a child open forever. A child that starts long-running processes must either be told in its prompt to kill its background jobs before reporting, or carry an explicit `--job-idle-timeout`.
+Headless waits for any background jobs a child leaves running. Each job's exit gives the child another turn, and the run only ends when no jobs are left. An idle timeout (`--job-idle-timeout`, 600s by default) kills stragglers and exits 3. That's what stops a dev server or file watcher holding a child open forever.
 
 ## The child prompt
 
-A child knows nothing except what's in its prompt and what it can read from disk. Every prompt carries:
+A child only knows what's in its prompt and what it can read from disk. Every prompt includes:
 
-1. **Role and output.** What the child is, and that it prints **only its report**, opening with the report's first-line marker.
-2. **Reference files by absolute path** — criteria, rule files, whatever the task grades against. Instruct the child to read them and hold them **verbatim**.
-3. **Computed facts, pre-resolved.** Anything the parent already knows — the `BASE` commit and scope commands, file paths, ticket numbers. Children never re-derive shared facts.
-4. **The one task.** Loop state and gate decisions stay with the parent.
+1. Its role and output: what the child is, and that it prints only its report, starting with the report's first-line marker.
+2. Reference files by absolute path: the criteria, rule files, whatever the task is graded against. Tell the child to read them and hold them verbatim.
+3. Facts the parent has already worked out, e.g. the `BASE` commit and scope commands, file paths, ticket numbers. Children don't re-derive shared facts.
+4. The one task. Loop state and gate decisions stay with the parent.
