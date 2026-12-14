@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Take a task all the way to a green, launched PR on your own. One cycle is build, review, then launch and CI. A clean review and green CI end the loop.
 
-Read [harness/claude-code.md](harness/claude-code.md) or [harness/riffer.md](harness/riffer.md) first, for whichever harness you're in.
+Read [harness/claude-code.md](harness/claude-code.md) or [harness/riffer.md](harness/riffer.md) first, for whichever harness you're in. If the repo has `openspec/config.yaml` at its root, also read [openspec.md](openspec.md) and follow it wherever it adds to a phase.
 
 The loop pushes and opens a draft PR by itself. Apart from the Phase 1 report, only come back to me at the end: on success, at the cycle cap, or when blocked.
 
