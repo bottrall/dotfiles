@@ -10,7 +10,7 @@ Take a pull request all the way to merged, then clean up the tickets it resolves
 
 Invoking this means I'm OK with you marking the PR ready, pushing small fixes and rebases, replying to review comments, merging and moving tickets. Anything bigger than a small fix is a **stop**: hand back instead of guessing.
 
-Read [harness/claude-code.md](harness/claude-code.md) or [harness/riffer.md](harness/riffer.md) first, for whichever harness you're in.
+Read [harness/claude-code.md](harness/claude-code.md) or [harness/riffer.md](harness/riffer.md) first, for whichever harness you're in. If the repo has `openspec/config.yaml` at its root, also read [openspec.md](openspec.md) and follow it wherever it adds to a step.
 
 ## Inputs
 
