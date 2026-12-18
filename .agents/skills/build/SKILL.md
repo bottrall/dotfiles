@@ -56,8 +56,6 @@ Leave the changes uncommitted. Launch does the committing.
 
 Every cycle, invoke the `inspect` skill. Don't re-run its steps from memory. Give it the task from Inputs verbatim, never something like "fix these findings".
 
-The report feeds this phase and doesn't end the task. When inspect prints it, carry on in the same turn with the branch below. Don't end your turn or wait for me.
-
 Act on its report as printed. Don't drop, downgrade or reinterpret a finding because of why you built it that way. A heading without a suffix is HIGH SIGNAL, and `(in-passing)` is Tier 2.
 
 - "No issues found": go to Phase 4.
