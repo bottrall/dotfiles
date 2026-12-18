@@ -9,6 +9,8 @@
 # are skipped.
 # For each repo:
 #   - git fetch --prune + git worktree prune
+#   - remove worktrees without an open PR, and leftover worktree directories
+#     (only run sweep when every worktree you're using has an open PR)
 #   - switch to the default branch and pull (skipped if the tree is dirty)
 #   - delete local branches that aren't the default or checked out in a worktree
 #   - bundle install / pnpm install if the repo uses them
@@ -219,6 +221,140 @@ sweep() (
     fi
   }
 
+  # --- worktrees -------------------------------------------------------------------
+
+  # A worktree is kept only while it has an open pull request. Any other
+  # worktree — PR merged or closed, or never opened — is removed, uncommitted
+  # changes and all, so only run sweep when every worktree you're using has an
+  # open PR. `git worktree lock` one to keep it regardless. Directories left in
+  # the worktree roots that git no longer knows as worktrees are removed too.
+  #
+  # If GitHub can't be asked about every worktree, none are removed. Repos
+  # whose origin isn't on GitHub keep their worktrees.
+
+  # owner/name of the repo's GitHub origin; fails if origin isn't on GitHub
+  github_slug() {
+    local url slug
+    url=$(git -C "$1" remote get-url origin 2>/dev/null) || return 1
+    slug=$(sed -nE 's#^.*github\.com[:/]([^/]+/[^/]+)$#\1#p' <<< "${url%.git}")
+    [[ -n "$slug" ]] && echo "$slug"
+  }
+
+  # Prints "open" if the worktree has an open PR, else "none". Looks the PR up
+  # by the branch it pushes to (often not its local name), then by its HEAD
+  # commit, which also covers detached worktrees. Fails if GitHub can't be asked.
+  open_pr() {
+    local slug="$1" wt="$2" branch="$3" ref n head
+    if [[ -n "$branch" ]]; then
+      ref=$(git -C "$wt" config "branch.$branch.merge" 2>/dev/null)
+      ref="${ref#refs/heads/}"
+      if [[ "$ref" == refs/pull/*/head ]]; then
+        # checked out from a fork with gh pr checkout
+        n="${ref#refs/pull/}"
+        n=$(gh pr view "${n%/head}" -R "$slug" --json state --jq '.state') || return 1
+        [[ "$n" == "OPEN" ]] && { echo open; return 0; }
+      else
+        n=$(gh pr list -R "$slug" --state open --head "${ref:-$branch}" --json number --jq length) || return 1
+        (( n > 0 )) && { echo open; return 0; }
+      fi
+    fi
+    # a commit can only be in a PR once it's pushed
+    head=$(git -C "$wt" rev-parse HEAD) || return 1
+    if [[ -z "$(git -C "$wt" rev-list -n 1 "$head" --not --remotes)" ]]; then
+      n=$(gh api "repos/$slug/commits/$head/pulls?per_page=100" --jq '[.[] | select(.state == "open")] | length') || return 1
+      (( n > 0 )) && { echo open; return 0; }
+    fi
+    echo none
+  }
+
+  clean_worktrees() {
+    local repo="$1" sep=$'\x1f' here records=() registered=() to_remove=() rec
+    local wt head branch locked main slug state root d removed=0 leftovers=0 lookup_failed=0
+
+    here=$(pwd -P)
+    inside() { [[ "$here" == "$1" || "$here" == "$1"/* ]]; }
+    holds_worktree() {
+      local p
+      for p in "${registered[@]}"; do [[ "$p" == "$1"/* ]] && return 0; done
+      return 1
+    }
+
+    # one record per worktree: path, HEAD, branch (empty if detached), locked
+    while IFS= read -r rec; do records+=("$rec"); done < <(
+      git -C "$repo" worktree list --porcelain | awk -v s="$sep" '
+        function emit() { if (p != "") print p s h s b s l; p = "" }
+        /^worktree / { emit(); p = substr($0, 10); h = ""; b = ""; l = 0 }
+        /^HEAD /     { h = $2 }
+        /^branch /   { b = substr($0, 8); sub(/^refs\/heads\//, "", b) }
+        /^locked/    { l = 1 }
+        END          { emit() }'
+    )
+    (( ${#records[@]} )) || return 0
+
+    for rec in "${records[@]}"; do
+      IFS="$sep" read -r wt head branch locked <<< "$rec"
+      registered+=("$wt")
+    done
+    main="${registered[0]:-${registered[1]}}" # bash arrays start at 0, zsh at 1
+
+    # the first record is the main worktree
+    if (( ${#records[@]} > 1 )); then
+      if ! slug=$(github_slug "$repo"); then
+        note "origin isn't on GitHub — worktrees left as they are"
+        SUMMARY+=("$repo: worktrees left as they are (not on GitHub)")
+      elif ! command -v gh >/dev/null; then
+        fail "$repo: gh not found — no worktrees removed"
+      else
+        for rec in "${records[@]:1}"; do
+          IFS="$sep" read -r wt head branch locked <<< "$rec"
+          if (( locked )); then
+            note "kept $(basename "$wt") (locked)"
+          elif inside "$wt"; then
+            note "kept $(basename "$wt") (sweep is running inside it)"
+          elif ! state=$(open_pr "$slug" "$wt" "$branch"); then
+            lookup_failed=1
+            break
+          elif [[ "$state" == "none" ]]; then
+            to_remove+=("$wt")
+          fi
+        done
+
+        if (( lookup_failed )); then
+          fail "$repo: couldn't look up PRs on GitHub — no worktrees removed"
+        else
+          for wt in "${to_remove[@]}"; do
+            if [[ -n "$(git -C "$wt" status --porcelain 2>/dev/null)" ]]; then
+              warn "$(basename "$wt") has uncommitted changes — discarding them"
+            fi
+            note "removing $(basename "$wt") (no open PR)"
+            if run git -C "$repo" worktree remove --force "$wt"; then
+              removed=$((removed + 1))
+            else
+              fail "$repo: could not remove worktree $wt"
+            fi
+          done
+        fi
+      fi
+    fi
+
+    # Leftover directories that aren't worktrees, in the roots Claude Code and
+    # wta create them in. Skip any holding a worktree, e.g. wta's ai/ for ai/foo.
+    for root in "$main/.claude/worktrees" "$main.worktrees"; do
+      [[ -d "$root" ]] || continue
+      while IFS= read -r d; do
+        contains "$d" "${registered[@]}" && continue
+        holds_worktree "$d" && continue
+        inside "$d" && continue
+        note "removing $(basename "$d") (not a worktree)"
+        run rm -rf -- "$d" && leftovers=$((leftovers + 1))
+      done < <(find "$root" -mindepth 1 -maxdepth 1 -type d)
+    done
+
+    if (( removed || leftovers )); then
+      SUMMARY+=("$repo: $removed worktree(s) and $leftovers leftover dir(s) removed")
+    fi
+  }
+
   # --- per-repo cleanup ----------------------------------------------------------
 
   clean_repo() {
@@ -233,6 +369,7 @@ sweep() (
 
     git -C "$repo" fetch --prune --quiet origin || fail "$repo: fetch failed"
     run git -C "$repo" worktree prune
+    clean_worktrees "$repo"
 
     local default
     default=$(git -C "$repo" symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@')
