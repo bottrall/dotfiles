@@ -17,9 +17,13 @@ initial-tool = "arrow"
 # that). Without it a full-screen or maximized-window capture opens a
 # monitor-sized float that covers the bar.
 resize = { mode = "smart" }
-# hotglass: radius 0, always
-corner-roundness = 0
 no-window-decoration = true
+
+# Shared tool style; per-tool overrides go in [style.<tool>] (Satty 0.23.0+).
+[style]
+# hotglass: radius 0, always. 0.23.0 moved this out of [general] and renamed
+# it from corner-roundness.
+corner-radius = 0
 
 [font]
 # hotglass GTK app font
