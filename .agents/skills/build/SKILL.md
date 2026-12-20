@@ -56,7 +56,11 @@ Leave the changes uncommitted. Launch does the committing.
 
 Every cycle, invoke the `inspect` skill. Don't re-run its steps from memory. Give it the task from Inputs verbatim, never something like "fix these findings".
 
-Act on its report as printed. Don't drop, downgrade or reinterpret a finding because of why you built it that way. A heading without a suffix is HIGH SIGNAL, and `(in-passing)` is Tier 2.
+### Gate
+
+The report isn't a stopping point. In the same message, follow it with a line starting `**Gate:**` that gives the outcome and the cycle, e.g. `**Gate:** in-passing only, cycle 1 of 3, so I'm applying them now.` Then start that step in the same message: its first tool call, or the hand-back at the cap. Never end a message on the report.
+
+Act on the report as printed. Don't drop, downgrade or reinterpret a finding because of why you built it that way. A heading without a suffix is HIGH SIGNAL, and `(in-passing)` is Tier 2.
 
 - "No issues found": go to Phase 4.
 - Only in-passing findings: apply them, run the checks from Phase 2 step 3, then go to Phase 4. This doesn't add a cycle.

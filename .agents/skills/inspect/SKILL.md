@@ -79,7 +79,7 @@ Drop findings that failed validation, anything on the false-positive list, Tier 
 
 Print the report as plain markdown with nothing before it. `build` parses this format.
 
-If another skill invoked this review (`build` does), the report goes back to that skill and isn't your final answer. Print it, then carry on in the same turn with the calling skill's next step. Don't end your turn, summarise, or ask me what to do next.
+If `build` invoked this review, the report isn't your final answer. Don't end the message on it: follow it in the same message with build's Gate line and the start of the step it names.
 
 With no findings, one catalog line per catalog from the Rules lens:
 
