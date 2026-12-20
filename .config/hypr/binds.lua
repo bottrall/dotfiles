@@ -45,6 +45,13 @@ hl.bind(mainMod .. " + CTRL + right", hl.dsp.window.resize({ x = 40,  y = 0, rel
 hl.bind(mainMod .. " + CTRL + up",    hl.dsp.window.resize({ x = 0, y = -40, relative = true }), { repeating = true })
 hl.bind(mainMod .. " + CTRL + down",  hl.dsp.window.resize({ x = 0, y = 40,  relative = true }), { repeating = true })
 
+-- Snap the focused dwindle split to thirds/halves with mainMod + CTRL + [1-3].
+-- splitratio runs 0.1-1.9 with 1 an even split, and the left/top window gets
+-- ratio / 2 of the space whichever side is focused: 0.667 → ⅓, 1.333 → ⅔.
+hl.bind(mainMod .. " + CTRL + 1", hl.dsp.layout("splitratio 0.667 exact")) -- left/top ⅓
+hl.bind(mainMod .. " + CTRL + 2", hl.dsp.layout("splitratio 1 exact"))     -- even
+hl.bind(mainMod .. " + CTRL + 3", hl.dsp.layout("splitratio 1.333 exact")) -- left/top ⅔
+
 -- Switch workspaces with mainMod + [0-9]
 -- Move active window to a workspace with mainMod + SHIFT + [0-9]
 for i = 1, 10 do
