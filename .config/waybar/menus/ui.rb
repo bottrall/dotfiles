@@ -206,27 +206,50 @@ module MenuUI
     Process.detach(Process.spawn(*argv, %i[out err] => File::NULL, pgroup: true))
   end
 
+  # Objects with an async call in flight. ruby-gnome keeps an async call's
+  # block alive only as a "relative" of the Ruby wrapper it was called on
+  # (the subprocess, the stream), and once the method that started the call
+  # returns, nothing but that block references the wrapper: the GC can free
+  # both while GLib still holds the callback, which then runs a freed Proc
+  # (segfaults, "undefined method 'call' for an instance of String"). Holding
+  # the wrappers here until the call is done keeps them reachable.
+  IN_FLIGHT = Set.new.compare_by_identity
+
+  def hold(*objects) = objects.compact.each { IN_FLIGHT.add(it) }
+  def release(*objects) = objects.compact.each { IN_FLIGHT.delete(it) }
+
   # Run argv without blocking the main loop; yields (ok, output).
   def run(argv, &on_done)
     process = Gio::Subprocess.new(argv, %i[stdout_pipe stderr_merge])
+    hold(process)
     process.communicate_utf8_async(nil, nil) do |sp, result|
       _ok, out, _err = sp.communicate_utf8_finish(result)
       on_done.call(sp.successful?, out.to_s)
+    ensure
+      release(process)
     end
   rescue GLib::Error => e
+    release(process)
     on_done.call(false, e.message)
   end
 
   # Run a long-lived command (playerctl --follow, pactl subscribe) and yield
-  # each line it prints, restarting it a few seconds after it exits.
+  # each line it prints, restarting it a few seconds after it exits. The
+  # subprocess and its stream are held for as long as it's followed.
   def follow(argv, restart_after: 5, &on_line)
-    restart = lambda do
+    again = lambda do
       GLib::Timeout.add_seconds(restart_after) do
         follow(argv, restart_after:, &on_line)
         false
       end
     end
-    stream = Gio::DataInputStream.new(Gio::Subprocess.new(argv, %i[stdout_pipe stderr_silence]).stdout_pipe)
+    process = Gio::Subprocess.new(argv, %i[stdout_pipe stderr_silence])
+    stream = Gio::DataInputStream.new(process.stdout_pipe)
+    hold(process, stream)
+    restart = lambda do
+      release(process, stream)
+      again.call
+    end
     read = lambda do
       stream.read_line_async(GLib::PRIORITY_DEFAULT, nil) do |source, result|
         line, = source.read_line_finish_utf8(result)
@@ -240,7 +263,8 @@ module MenuUI
     end
     read.call
   rescue GLib::Error
-    restart.call
+    release(process, stream)
+    again.call
   end
 
   # Collapse a burst of calls into one, `ms` after the last.
