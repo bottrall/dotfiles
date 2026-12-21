@@ -1,0 +1,4 @@
+# Generated from lib/dotfiles.rb with RBS::Inline
+
+module Dotfiles
+end

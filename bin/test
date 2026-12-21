@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if (($#)); then
+  bundle exec rake test TEST="$(IFS=,; echo "$*")"
+else
+  bundle exec rake test
+fi

@@ -1,0 +1,3 @@
+module Dotfiles::ClaudeUsage::Bar
+  extend ::Dotfiles::ClaudeUsage::Bar
+end

@@ -1,0 +1,95 @@
+# Generated from lib/dotfiles/hotglass/context.rb with RBS::Inline
+
+class Dotfiles::Hotglass::Context
+  @colors: Hash[Symbol, Dotfiles::Hotglass::color]
+
+  @tokens: Hash[String, untyped]
+
+  # @rbs tokens: Hash[String, untyped]
+  # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
+  # @rbs return: void
+  def initialize: (tokens: Hash[String, untyped], colors: Hash[Symbol, Dotfiles::Hotglass::color]) -> void
+
+  # @rbs return: Hash[String, untyped]
+  def t: () -> Hash[String, untyped]
+
+  # @rbs source: String
+  # @rbs return: String
+  def render: (String source) -> String
+
+  # @rbs name: Symbol
+  # @rbs return: String
+  def c: (Symbol name) -> String
+
+  # @rbs name: Symbol
+  # @rbs return: String
+  def a: (Symbol name) -> String
+
+  # @rbs name: Symbol
+  # @rbs return: String
+  def flat: (Symbol name) -> String
+
+  # @rbs color: Dotfiles::Hotglass::color
+  # @rbs return: String
+  def css_color: (Dotfiles::Hotglass::color color) -> String
+
+  # @rbs return: String
+  def header: () -> String
+
+  # @rbs value: Integer
+  # @rbs return: Integer
+  def sp: (Integer value) -> Integer
+
+  # @rbs value: Integer
+  # @rbs return: String
+  def px: (Integer value) -> String
+
+  # @rbs name: Symbol
+  # @rbs return: Integer
+  def size: (Symbol name) -> Integer
+
+  # @rbs name: Symbol
+  # @rbs return: String
+  def font: (Symbol name) -> String
+
+  # @rbs return: String
+  def ui_family: () -> String
+
+  # @rbs return: String
+  def ui_name: () -> String
+
+  # @rbs return: String
+  def mono_name: () -> String
+
+  # @rbs return: Integer
+  def mono_size: () -> Integer
+
+  # @rbs name: Symbol
+  # @rbs return: String
+  def ms: (Symbol name) -> String
+
+  # @rbs name: Symbol
+  # @rbs return: String
+  def curve: (Symbol name) -> String
+
+  # @rbs return: String
+  def mark: () -> String
+
+  # @rbs return: String
+  def bar_mark: () -> String
+
+  # @rbs return: String
+  def edge: () -> String
+
+  private
+
+  # @rbs name: Symbol
+  # @rbs return: Array[untyped]
+  def step: (Symbol name) -> Array[untyped]
+
+  # @rbs return: Hash[String, untyped]
+  def type: () -> Hash[String, untyped]
+
+  # @rbs return: Hash[String, untyped]
+  def shape: () -> Hash[String, untyped]
+end

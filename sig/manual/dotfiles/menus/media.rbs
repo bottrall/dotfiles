@@ -1,0 +1,3 @@
+module Dotfiles::Menus::Media
+  extend ::Dotfiles::Menus::Media
+end

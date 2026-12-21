@@ -1,0 +1,43 @@
+# Generated from lib/dotfiles/menus/power.rb with RBS::Inline
+
+module Dotfiles::Menus::Power
+  class Confirm < Data
+    attr_reader verb(): String
+
+    attr_reader detail(): String
+
+    def self.new: (String verb, String detail) -> instance
+                | (verb: String, detail: String) -> instance
+
+    def self.members: () -> [ :verb, :detail ]
+
+    def members: () -> [ :verb, :detail ]
+  end
+
+  class Action < Data
+    attr_reader glyph(): String
+
+    attr_reader label(): String
+
+    attr_reader argv(): Array[String]
+
+    attr_reader confirm(): Confirm?
+
+    def self.new: (String glyph, String label, Array[String] argv, Confirm? confirm) -> instance
+                | (glyph: String, label: String, argv: Array[String], confirm: Confirm?) -> instance
+
+    def self.members: () -> [ :glyph, :label, :argv, :confirm ]
+
+    def members: () -> [ :glyph, :label, :argv, :confirm ]
+  end
+
+  ACTIONS: Array[Action | :separator]
+
+  # @rbs proc_uptime: String
+  # @rbs return: Float
+  def uptime: (String proc_uptime) -> Float
+
+  # @rbs seconds: Float
+  # @rbs return: String
+  def uptime_text: (Float seconds) -> String
+end

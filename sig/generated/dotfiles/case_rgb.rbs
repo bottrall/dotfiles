@@ -1,0 +1,102 @@
+# Generated from lib/dotfiles/case_rgb.rb with RBS::Inline
+
+module Dotfiles::CaseRgb
+  DEVICE: String
+
+  MODE: String
+
+  HOST: String
+
+  PORT: Integer
+
+  TIMEOUT: Integer
+
+  PROTOCOL: Integer
+
+  PER_LED: Integer
+
+  REQUEST_CONTROLLER_COUNT: Integer
+
+  REQUEST_CONTROLLER_DATA: Integer
+
+  REQUEST_PROTOCOL_VERSION: Integer
+
+  SET_CLIENT_NAME: Integer
+
+  UPDATE_LEDS: Integer
+
+  UPDATE_MODE: Integer
+
+  MODE_FIELDS: Integer
+
+  COLOR_MODE_FIELD: Integer
+
+  RETRIES: Integer
+
+  RETRY_PAUSE: Float
+
+  class Mode < Data
+    attr_reader name(): String
+
+    attr_reader raw(): String
+
+    attr_reader color_mode(): Integer
+
+    attr_reader color_mode_at(): Integer
+
+    def self.new: (String name, String raw, Integer color_mode, Integer color_mode_at) -> instance
+                | (name: String, raw: String, color_mode: Integer, color_mode_at: Integer) -> instance
+
+    def self.members: () -> [ :name, :raw, :color_mode, :color_mode_at ]
+
+    def members: () -> [ :name, :raw, :color_mode, :color_mode_at ]
+  end
+
+  class Controller < Data
+    attr_reader name(): String
+
+    attr_reader active_mode(): Integer
+
+    attr_reader modes(): Array[Mode]
+
+    attr_reader colors(): Array[Integer]
+
+    def self.new: (String name, Integer active_mode, Array[Mode] modes, Array[Integer] colors) -> instance
+                | (name: String, active_mode: Integer, modes: Array[Mode], colors: Array[Integer]) -> instance
+
+    def self.members: () -> [ :name, :active_mode, :modes, :colors ]
+
+    def members: () -> [ :name, :active_mode, :modes, :colors ]
+  end
+
+  type result = [ :ok | :error, String ]
+
+  # @rbs controller: Controller
+  # @rbs mode_index: Integer
+  # @rbs color: Integer
+  # @rbs return: result
+  def verify: (Controller controller, Integer mode_index, Integer color) -> result
+
+  # @rbs attempt: ^() -> result
+  # @rbs tries: Integer
+  # @rbs pause: Float
+  # @rbs sleeper: ^(Float) -> void
+  # @rbs return: result
+  def retrying: (^() -> result attempt, tries: Integer, pause: Float, sleeper: ^(Float) -> void) -> result
+
+  # @rbs argv: Array[String]
+  # @rbs connect: ^() { (::Socket) -> result } -> result
+  # @rbs restart: ^() -> void
+  # @rbs sleeper: ^(Float) -> void
+  # @rbs stdout: IO
+  # @rbs stderr: IO
+  # @rbs return: Integer
+  def main: (Array[String] argv, connect: ^() { (::Socket) -> result } -> result, restart: ^() -> void, sleeper: ^(Float) -> void, stdout: IO, stderr: IO) -> Integer
+
+  private
+
+  # @rbs connect: ^() { (::Socket) -> result } -> result
+  # @rbs color: Integer
+  # @rbs return: result
+  def apply: (^() { (::Socket) -> result } -> result connect, Integer color) -> result
+end

@@ -1,0 +1,3 @@
+module Dotfiles::Hotglass::Audit
+  extend ::Dotfiles::Hotglass::Audit
+end

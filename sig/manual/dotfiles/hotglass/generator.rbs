@@ -1,0 +1,3 @@
+module Dotfiles::Hotglass::Generator
+  extend ::Dotfiles::Hotglass::Generator
+end

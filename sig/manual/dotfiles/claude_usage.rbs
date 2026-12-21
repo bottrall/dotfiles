@@ -1,0 +1,3 @@
+module Dotfiles::ClaudeUsage
+  extend ::Dotfiles::ClaudeUsage
+end

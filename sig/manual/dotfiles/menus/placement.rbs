@@ -1,0 +1,3 @@
+module Dotfiles::Menus::Placement
+  extend ::Dotfiles::Menus::Placement
+end

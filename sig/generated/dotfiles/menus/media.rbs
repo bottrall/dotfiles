@@ -1,0 +1,129 @@
+# Generated from lib/dotfiles/menus/media.rb with RBS::Inline
+
+module Dotfiles::Menus::Media
+  SEP: String
+
+  FIELDS: Array[String]
+
+  FORMAT: String
+
+  FOLLOW_FORMAT: String
+
+  LOOP_NEXT: Hash[String, String]
+
+  STATUS_ORDER: Hash[String, Integer]
+
+  GLYPHS: Hash[Symbol, String]
+
+  PLAYER_GLYPHS: Hash[String, String]
+
+  WEB_GLYPH: String
+
+  BROWSERS: Array[String]
+
+  class Player < Data
+    attr_reader instance(): String
+
+    attr_reader name(): String
+
+    attr_reader status(): String
+
+    attr_reader title(): String
+
+    attr_reader artist(): String
+
+    attr_reader album(): String
+
+    attr_reader art_url(): String
+
+    attr_reader length(): Float
+
+    attr_reader position(): Float
+
+    attr_reader shuffle(): bool
+
+    attr_reader loop_status(): String
+
+    attr_reader shuffle_supported(): bool
+
+    attr_reader loop_supported(): bool
+
+    attr_reader fetched_at(): Time
+
+    def self.new: (String instance, String name, String status, String title, String artist, String album, String art_url, Float length, Float position, bool shuffle, String loop_status, bool shuffle_supported, bool loop_supported, Time fetched_at) -> instance
+                | (instance: String, name: String, status: String, title: String, artist: String, album: String, art_url: String, length: Float, position: Float, shuffle: bool, loop_status: String, shuffle_supported: bool, loop_supported: bool, fetched_at: Time) -> instance
+
+    def self.members: () -> [ :instance, :name, :status, :title, :artist, :album, :art_url, :length, :position, :shuffle, :loop_status, :shuffle_supported, :loop_supported, :fetched_at ]
+
+    def members: () -> [ :instance, :name, :status, :title, :artist, :album, :art_url, :length, :position, :shuffle, :loop_status, :shuffle_supported, :loop_supported, :fetched_at ]
+  end
+
+  # @rbs output: String
+  # @rbs fetched_at: Time
+  # @rbs return: Array[Player]
+  def parse_players: (String output, Time fetched_at) -> Array[Player]
+
+  # @rbs name: String
+  # @rbs return: String
+  def display_name: (String name) -> String
+
+  # @rbs name: String
+  # @rbs return: String
+  def player_glyph: (String name) -> String
+
+  # @rbs players: Array[Player]
+  # @rbs selected: String?
+  # @rbs return: Player?
+  def current: (Array[Player] players, String? selected) -> Player?
+
+  # @rbs player: Player
+  # @rbs now: Time
+  # @rbs return: Float
+  def position_now: (Player player, Time now) -> Float
+
+  # @rbs seconds: Float
+  # @rbs return: String
+  def clock: (Float seconds) -> String
+
+  # @rbs player: Player?
+  # @rbs return: [String, String, String]
+  def header_text: (Player? player) -> [ String, String, String ]
+
+  # @rbs url: String
+  # @rbs art_dir: String
+  # @rbs return: String?
+  def art_path: (String url, String art_dir) -> String?
+
+  # @rbs players: Array[Player]
+  # @rbs current: Player?
+  # @rbs return: Array[[String, String]]
+  def others_signature: (Array[Player] players, Player? current) -> Array[[ String, String ]]
+
+  # @rbs players: Array[Player]
+  # @rbs current: Player?
+  # @rbs return: Array[Player]
+  def others: (Array[Player] players, Player? current) -> Array[Player]
+
+  # @rbs player: Player
+  # @rbs return: String
+  def play_glyph: (Player player) -> String
+
+  # @rbs player: Player
+  # @rbs return: String
+  def repeat_glyph: (Player player) -> String
+
+  # @rbs player: Player
+  # @rbs return: bool
+  def repeating?: (Player player) -> bool
+
+  # @rbs player: Player
+  # @rbs return: String
+  def next_loop: (Player player) -> String
+
+  private
+
+  # @rbs fields: Array[String]
+  # @rbs fetched_at: Time
+  # @rbs return: Player
+  def player: (Array[String] fields, Time fetched_at) -> Player
+end

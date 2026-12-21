@@ -1,0 +1,55 @@
+# Generated from lib/dotfiles/menus/placement.rb with RBS::Inline
+
+module Dotfiles::Menus::Placement
+  class Monitor < Data
+    attr_reader left(): Integer
+
+    attr_reader top(): Integer
+
+    attr_reader width(): Integer
+
+    attr_reader height(): Integer
+
+    def self.new: (Integer left, Integer top, Integer width, Integer height) -> instance
+                | (left: Integer, top: Integer, width: Integer, height: Integer) -> instance
+
+    def self.members: () -> [ :left, :top, :width, :height ]
+
+    def members: () -> [ :left, :top, :width, :height ]
+  end
+
+  class Pointer < Data
+    attr_reader left(): Integer
+
+    attr_reader monitor_width(): Integer
+
+    def self.new: (Integer left, Integer monitor_width) -> instance
+                | (left: Integer, monitor_width: Integer) -> instance
+
+    def self.members: () -> [ :left, :monitor_width ]
+
+    def members: () -> [ :left, :monitor_width ]
+  end
+
+  # @rbs pointer_left: Integer
+  # @rbs monitor_width: Integer
+  # @rbs width: Integer
+  # @rbs edge: Integer
+  # @rbs return: Integer
+  def left_margin: (Integer pointer_left, Integer monitor_width, Integer width, Integer edge) -> Integer
+
+  # @rbs raw: Hash[String, untyped]
+  # @rbs return: Monitor
+  def monitor: (Hash[String, untyped] raw) -> Monitor
+
+  # @rbs monitors: Array[Monitor]
+  # @rbs left: Integer
+  # @rbs top: Integer
+  # @rbs return: Monitor?
+  def monitor_at: (Array[Monitor] monitors, Integer left, Integer top) -> Monitor?
+
+  # @rbs cursor: untyped
+  # @rbs monitors: untyped
+  # @rbs return: Pointer?
+  def pointer: (untyped cursor, untyped monitors) -> Pointer?
+end

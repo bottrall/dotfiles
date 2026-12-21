@@ -1,0 +1,3 @@
+module Dotfiles::Hotglass::Colors
+  extend ::Dotfiles::Hotglass::Colors
+end

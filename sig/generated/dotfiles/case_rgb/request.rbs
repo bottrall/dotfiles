@@ -1,0 +1,19 @@
+# Generated from lib/dotfiles/case_rgb/request.rb with RBS::Inline
+
+module Dotfiles::CaseRgb::Request
+  # @rbs index: Integer
+  # @rbs mode: Dotfiles::CaseRgb::Mode
+  # @rbs return: String
+  def update_mode: (Integer index, Dotfiles::CaseRgb::Mode mode) -> String
+
+  # @rbs color: Integer
+  # @rbs count: Integer
+  # @rbs return: String
+  def update_leds: (Integer color, Integer count) -> String
+
+  private
+
+  # @rbs body: String
+  # @rbs return: String
+  def sized: (String body) -> String
+end

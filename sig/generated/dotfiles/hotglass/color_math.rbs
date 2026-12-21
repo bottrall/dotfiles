@@ -1,0 +1,28 @@
+# Generated from lib/dotfiles/hotglass/color_math.rb with RBS::Inline
+
+module Dotfiles::Hotglass::ColorMath
+  LUMINANCE_WEIGHTS: Array[Float]
+
+  # @rbs hex6: String
+  # @rbs return: Array[Integer]
+  def rgb: (String hex6) -> Array[Integer]
+
+  # @rbs channels: Array[Float]
+  # @rbs return: String
+  def hex: (Array[Float] channels) -> String
+
+  # @rbs color: String
+  # @rbs alpha: Float
+  # @rbs backdrop: String
+  # @rbs return: String
+  def over: (String color, Float alpha, String backdrop) -> String
+
+  # @rbs hex6: String
+  # @rbs return: Float
+  def luminance: (String hex6) -> Float
+
+  # @rbs first: String
+  # @rbs second: String
+  # @rbs return: Float
+  def contrast: (String first, String second) -> Float
+end

@@ -1,0 +1,30 @@
+# Generated from lib/dotfiles/case_rgb/description.rb with RBS::Inline
+
+module Dotfiles::CaseRgb::Description
+  # @rbs buffer: String
+  # @rbs return: Dotfiles::CaseRgb::Controller
+  def parse: (String buffer) -> Dotfiles::CaseRgb::Controller
+
+  private
+
+  # @rbs buffer: String
+  # @rbs offset: Integer
+  # @rbs count: Integer
+  # @rbs return: [Array[Dotfiles::CaseRgb::Mode], Integer]
+  def modes: (String buffer, Integer offset, Integer count) -> [ Array[Dotfiles::CaseRgb::Mode], Integer ]
+
+  # @rbs buffer: String
+  # @rbs start: Integer
+  # @rbs return: [Dotfiles::CaseRgb::Mode, Integer]
+  def mode: (String buffer, Integer start) -> [ Dotfiles::CaseRgb::Mode, Integer ]
+
+  # @rbs buffer: String
+  # @rbs offset: Integer
+  # @rbs return: Integer
+  def zones_end: (String buffer, Integer offset) -> Integer
+
+  # @rbs buffer: String
+  # @rbs offset: Integer
+  # @rbs return: Integer
+  def leds_end: (String buffer, Integer offset) -> Integer
+end

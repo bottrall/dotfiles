@@ -1,0 +1,3 @@
+module Dotfiles::Hotglass::Icons
+  extend ::Dotfiles::Hotglass::Icons
+end

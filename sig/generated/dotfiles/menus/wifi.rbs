@@ -1,0 +1,101 @@
+# Generated from lib/dotfiles/menus/wifi.rb with RBS::Inline
+
+module Dotfiles::Menus::Wifi
+  SIGNAL_GLYPHS: Array[String]
+
+  LOCK_GLYPH: String
+
+  WIFI_TYPE: String
+
+  FIELD_BREAK: String
+
+  class Network < Data
+    attr_reader ssid(): String
+
+    attr_reader signal(): Integer
+
+    attr_reader secure(): bool
+
+    attr_reader active(): bool
+
+    attr_reader saved(): bool
+
+    def self.new: (String ssid, Integer signal, bool secure, bool active, bool saved) -> instance
+                | (ssid: String, signal: Integer, secure: bool, active: bool, saved: bool) -> instance
+
+    def self.members: () -> [ :ssid, :signal, :secure, :active, :saved ]
+
+    def members: () -> [ :ssid, :signal, :secure, :active, :saved ]
+  end
+
+  class Snapshot < Data
+    attr_reader enabled(): bool
+
+    attr_reader active_name(): String?
+
+    attr_reader ip(): String?
+
+    attr_reader networks(): Array[Network]
+
+    def self.new: (bool enabled, String? active_name, String? ip, Array[Network] networks) -> instance
+                | (enabled: bool, active_name: String?, ip: String?, networks: Array[Network]) -> instance
+
+    def self.members: () -> [ :enabled, :active_name, :ip, :networks ]
+
+    def members: () -> [ :enabled, :active_name, :ip, :networks ]
+  end
+
+  OFF: Snapshot
+
+  # @rbs line: String
+  # @rbs return: Array[String]
+  def split_terse: (String line) -> Array[String]
+
+  # @rbs output: String
+  # @rbs return: Array[String]
+  def wifi_names: (String output) -> Array[String]
+
+  # @rbs output: String
+  # @rbs saved: Array[String]
+  # @rbs return: Array[Network]
+  def parse_networks: (String output, Array[String] saved) -> Array[Network]
+
+  # @rbs output: String
+  # @rbs return: String?
+  def wifi_ip: (String output) -> String?
+
+  # @rbs saved: String
+  # @rbs active: String
+  # @rbs list: String
+  # @rbs devices: String
+  # @rbs return: Snapshot
+  def snapshot: (saved: String, active: String, list: String, devices: String) -> Snapshot
+
+  # @rbs signal: Integer
+  # @rbs return: String
+  def signal_glyph: (Integer signal) -> String
+
+  # @rbs network: Network
+  # @rbs return: String?
+  def caption_for: (Network network) -> String?
+
+  # @rbs network: Network
+  # @rbs password: String?
+  # @rbs return: Array[String]
+  def connect_argv: (Network network, ?String? password) -> Array[String]
+
+  # @rbs snapshot: Snapshot
+  # @rbs return: Array[untyped]
+  def signature: (Snapshot snapshot) -> Array[untyped]
+
+  # @rbs snapshot: Snapshot?
+  # @rbs return: [String, String]
+  def header_text: (Snapshot? snapshot) -> [ String, String ]
+
+  private
+
+  # @rbs fields: Array[String]
+  # @rbs saved: Array[String]
+  # @rbs return: Network
+  def network: (Array[String] fields, Array[String] saved) -> Network
+end

@@ -1,0 +1,3 @@
+module Dotfiles::CaseRgb::Wire
+  extend ::Dotfiles::CaseRgb::Wire
+end

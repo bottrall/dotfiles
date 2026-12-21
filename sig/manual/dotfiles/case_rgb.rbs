@@ -1,0 +1,3 @@
+module Dotfiles::CaseRgb
+  extend ::Dotfiles::CaseRgb
+end

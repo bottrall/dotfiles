@@ -1,0 +1,63 @@
+# Generated from lib/dotfiles/menus/claude.rb with RBS::Inline
+
+module Dotfiles::Menus::Claude
+  class Meter < Data
+    attr_reader label(): String
+
+    attr_reader value(): String
+
+    attr_reader fraction(): Float
+
+    attr_reader level(): Symbol
+
+    attr_reader tick(): Float?
+
+    attr_reader reset(): String
+
+    attr_reader pace(): String
+
+    attr_reader note(): [ String, Symbol ]?
+
+    def self.new: (String label, String value, Float fraction, Symbol level, Float? tick, String reset, String pace, [ String, Symbol ]? note) -> instance
+                | (label: String, value: String, fraction: Float, level: Symbol, tick: Float?, reset: String, pace: String, note: [ String, Symbol ]?) -> instance
+
+    def self.members: () -> [ :label, :value, :fraction, :level, :tick, :reset, :pace, :note ]
+
+    def members: () -> [ :label, :value, :fraction, :level, :tick, :reset, :pace, :note ]
+  end
+
+  # @rbs time: Time
+  # @rbs now: Time
+  # @rbs return: String
+  def clock: (Time time, Time now) -> String
+
+  # @rbs raw: Hash[String, untyped]
+  # @rbs now: Time
+  # @rbs return: [String, String]
+  def header_text: (Hash[String, untyped] raw, Time now) -> [ String, String ]
+
+  # @rbs raw: Hash[String, untyped]
+  # @rbs now: Time
+  # @rbs return: String
+  def age_text: (Hash[String, untyped] raw, Time now) -> String
+
+  # @rbs window: Dotfiles::ClaudeUsage::Window
+  # @rbs now: Time
+  # @rbs return: Meter
+  def meter: (Dotfiles::ClaudeUsage::Window window, Time now) -> Meter
+
+  # @rbs resets_at: Time?
+  # @rbs now: Time
+  # @rbs return: String
+  def reset_text: (Time? resets_at, Time now) -> String
+
+  # @rbs pace: Dotfiles::ClaudeUsage::Pace?
+  # @rbs return: String
+  def pace_text: (Dotfiles::ClaudeUsage::Pace? pace) -> String
+
+  # @rbs used: Float
+  # @rbs pace: Dotfiles::ClaudeUsage::Pace?
+  # @rbs now: Time
+  # @rbs return: [String, Symbol]?
+  def note: (Float used, Dotfiles::ClaudeUsage::Pace? pace, Time now) -> [ String, Symbol ]?
+end

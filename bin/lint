@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+opts=(--ignore-disable-comments)
+for arg in "$@"; do
+  if [ "$arg" = --fix ]; then opts+=(-a); else opts+=("$arg"); fi
+done
+bundle exec rake lint RUBOCOP_OPTS="${opts[*]}"

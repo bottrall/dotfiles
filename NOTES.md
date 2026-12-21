@@ -30,3 +30,22 @@ The board shows the mode saved on it whenever its controller resets — at boot 
 openrgb --nodetect -d "MSI PRO B650M-P" -z 2 -sz 30 -d "MSI PRO B650M-P" -z 3 -sz 30 -d "MSI PRO B650M-P" -m static -c FF0080
 uv run --no-project --with openrgb-python python -c 'from openrgb import OpenRGBClient; next(d for d in OpenRGBClient().devices if "B650M" in d.name).save_mode()'
 ```
+
+The script's logic lives in `lib/dotfiles/case_rgb/` (tested there; `case_rgb.rb` only opens the socket and restarts the service). It speaks SDK protocol v3, the newest whose controller data has no zone segments (v4) or flags (v5) to walk past; packet ids come from OpenRGB's `NetworkProtocol.h`, and everything on the wire is little-endian. A mode's name is followed by twelve u32s (value, flags, speed min/max, brightness min/max, colours min/max, speed, brightness, direction, colour mode) then a u16 colour count and the colours, and each parsed mode keeps its raw bytes so the update resends it with only the colour mode changed. After a restart the server listens at once but takes about 3 s to detect the board, so the retry polls (20 tries, 0.5 s apart) rather than trying once.
+
+## Bar menus
+
+The waybar menus (`.config/waybar/menus/`, design in `.config/hotglass/DESIGN.md`) run as one resident GTK process: Hyprland starts `menus.rb --gapplication-service` at login and `toggle.sh <menu>` toggles one over D-Bus in ~15ms, or starts the script with the menu name if it isn't running (loading the GTK gems takes about a second, which is why it stays resident). After editing a menu, restart it: `pkill -f menus.rb`, then `toggle.sh <menu>`. Workarounds that live in the code:
+
+- gtk4-layer-shell must load before libwayland, so `menus.rb` re-execs itself with `/usr/lib/libgtk4-layer-shell.so` in `LD_PRELOAD` before it loads anything else.
+- The click catcher is an invisible full-screen layer (exclusive zone -1, so it covers the bar too); GTK won't map a window with no content, so it holds an empty box. Closing on focus loss can't work: Hyprland's `follow_mouse` moves focus on hover.
+- ruby-gnome keeps an async call's block alive only as a "relative" of the Ruby wrapper it was called on (the subprocess, the stream), and once the method that started the call returns, nothing but that block references the wrapper: the GC can free both while GLib still holds the callback, which then runs a freed Proc (segfaults, "undefined method 'call' for an instance of String"). `MenuUI.hold`/`release` keep the wrappers in a set until the call is done.
+- nmcli rescans (and waits seconds) whenever its last scan is over ~30s old unless asked `--rescan no`, so the Wi-Fi menu lists with `no` first and asks for a fresh scan 200ms later.
+- No pop-in: Wi-Fi is fetched at startup, every minute and on each open; media and sound follow `playerctl --follow` and `pactl subscribe` for the life of the process; the Claude menu reads the bar module's cache. Each menu renders its last snapshot at once and only rebuilds rows when what they show changes.
+- A slider the user just moved (within 0.6s) isn't moved back by the echo of their own change, and slider writes are coalesced to one per 40ms (100ms for seeking).
+
+## Claude usage
+
+The waybar module (`.config/waybar/scripts/claude_usage.rb`, logic in `lib/dotfiles/claude_usage/`) shows Claude Code's 5-hour and weekly limits. It reads the OAuth token Claude Code stores at `~/.claude/.credentials.json` and asks Anthropic's usage endpoint, so the numbers match `/usage` in the app and cover every machine on the account. It prints one line of JSON for a waybar custom module: plain "5h N% · 7d N%" when healthy, with the class `claude-usage-warning` or `claude-usage-critical` at 80% and 95% of the fuller window, and `claude-usage-error` when nothing could be loaded. There's no tooltip; a click opens the usage menu, which reads the same cache.
+
+The API is hit at most once per 5 minutes however often waybar or the menu runs the script. The last good response is kept in `~/.cache/claude-usage.json` (`{ fetched_at, windows: [{ label, short, used, resets_at }] }`) and served if the endpoint errors or rate-limits; a failure adds `error` and `failed_at` next to the numbers so the menu can say so. `resets_at` is null while a window is idle. Pace isn't projected in the first 5% of a window, where a few minutes of use extrapolates to nonsense.
