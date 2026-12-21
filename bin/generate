@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [ "${1:-}" = --watch ]; then
+  bundle exec rake generate:watch
+else
+  bundle exec rake generate
+fi

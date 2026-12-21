@@ -1,0 +1,3 @@
+module Dotfiles::Menus::Power
+  extend ::Dotfiles::Menus::Power
+end

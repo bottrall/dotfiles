@@ -1,0 +1,63 @@
+# Generated from lib/dotfiles/hotglass/generator.rb with RBS::Inline
+
+module Dotfiles::Hotglass::Generator
+  TEMPLATES: Hash[String, String]
+
+  ICON_DIR: String
+
+  class Splice < Data
+    attr_reader path(): String
+
+    attr_reader start(): String
+
+    attr_reader stop(): String
+
+    attr_reader block(): String
+
+    def self.new: (String path, String start, String stop, String block) -> instance
+                | (path: String, start: String, stop: String, block: String) -> instance
+
+    def self.members: () -> [ :path, :start, :stop, :block ]
+
+    def members: () -> [ :path, :start, :stop, :block ]
+  end
+
+  # @rbs argv: Array[String]
+  # @rbs dir: String
+  # @rbs stdout: IO
+  # @rbs stderr: IO
+  # @rbs return: Integer
+  def run: (Array[String] argv, dir: String, stdout: IO, stderr: IO) -> Integer
+
+  # @rbs tokens: Hash[String, untyped]
+  # @rbs read: ^(String) -> String
+  # @rbs return: Hash[String, String?]
+  def plan: (Hash[String, untyped] tokens, ^(String) -> String read) -> Hash[String, String?]
+
+  # @rbs source: String
+  # @rbs item: Splice
+  # @rbs return: String?
+  def splice: (String source, Splice item) -> String?
+
+  private
+
+  # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
+  # @rbs return: Array[Splice]
+  def splices: (Hash[Symbol, Dotfiles::Hotglass::color] colors) -> Array[Splice]
+
+  # @rbs checks: Array[Dotfiles::Hotglass::Audit::Check]
+  # @rbs failures: Array[Dotfiles::Hotglass::Audit::Check]
+  # @rbs stdout: IO
+  # @rbs return: Integer
+  def report: (Array[Dotfiles::Hotglass::Audit::Check] checks, Array[Dotfiles::Hotglass::Audit::Check] failures, IO stdout) -> Integer
+
+  # @rbs message: String
+  # @rbs stderr: IO
+  # @rbs return: Integer
+  def refuse: (String message, IO stderr) -> Integer
+
+  # @rbs path: String
+  # @rbs content: String
+  # @rbs return: void
+  def write: (String path, String content) -> void
+end

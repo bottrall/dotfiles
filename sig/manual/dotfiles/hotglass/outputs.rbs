@@ -1,0 +1,3 @@
+module Dotfiles::Hotglass::Outputs
+  extend ::Dotfiles::Hotglass::Outputs
+end

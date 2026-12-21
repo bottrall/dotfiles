@@ -1,0 +1,11 @@
+# Generated from lib/dotfiles/hotglass.rb with RBS::Inline
+
+module Dotfiles::Hotglass
+  type color = [ String, Float ]
+
+  HEADER: String
+
+  WHITE: String
+
+  BLACK: String
+end

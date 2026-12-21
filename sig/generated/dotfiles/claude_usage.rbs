@@ -1,0 +1,129 @@
+# Generated from lib/dotfiles/claude_usage.rb with RBS::Inline
+
+module Dotfiles::ClaudeUsage
+  CACHE_TTL: Integer
+
+  WARNING_PCT: Integer
+
+  CRITICAL_PCT: Integer
+
+  MIN_ELAPSED_TO_PROJECT: Float
+
+  class Span < Data
+    attr_reader key(): String
+
+    attr_reader label(): String
+
+    attr_reader short(): String
+
+    attr_reader length(): Integer
+
+    def self.new: (String key, String label, String short, Integer length) -> instance
+                | (key: String, label: String, short: String, length: Integer) -> instance
+
+    def self.members: () -> [ :key, :label, :short, :length ]
+
+    def members: () -> [ :key, :label, :short, :length ]
+  end
+
+  class Window < Data
+    attr_reader label(): String
+
+    attr_reader short(): String
+
+    attr_reader length(): Integer?
+
+    attr_reader used(): Float
+
+    attr_reader resets_at(): Time?
+
+    def self.new: (String label, String short, Integer? length, Float used, Time? resets_at) -> instance
+                | (label: String, short: String, length: Integer?, used: Float, resets_at: Time?) -> instance
+
+    def self.members: () -> [ :label, :short, :length, :used, :resets_at ]
+
+    def members: () -> [ :label, :short, :length, :used, :resets_at ]
+  end
+
+  class Pace < Data
+    attr_reader elapsed(): Float
+
+    attr_reader ahead(): bool
+
+    attr_reader limit_at(): Time?
+
+    def self.new: (Float elapsed, bool ahead, Time? limit_at) -> instance
+                | (elapsed: Float, ahead: bool, limit_at: Time?) -> instance
+
+    def self.members: () -> [ :elapsed, :ahead, :limit_at ]
+
+    def members: () -> [ :elapsed, :ahead, :limit_at ]
+  end
+
+  class Failure < Data
+    attr_reader message(): String
+
+    def self.new: (String message) -> instance
+                | (message: String) -> instance
+
+    def self.members: () -> [ :message ]
+
+    def members: () -> [ :message ]
+  end
+
+  SPANS: Array[Span]
+
+  # @rbs seconds: Integer | Float
+  # @rbs return: String
+  def relative_time: (Integer | Float seconds) -> String
+
+  # @rbs data: Hash[String, untyped]
+  # @rbs return: Array[Window] | Failure
+  def parse_response: (Hash[String, untyped] data) -> (Array[Window] | Failure)
+
+  # @rbs pct: Numeric
+  # @rbs return: Symbol
+  def level: (Numeric pct) -> Symbol
+
+  # @rbs windows: Array[Window]
+  # @rbs return: Window?
+  def fullest: (Array[Window] windows) -> Window?
+
+  # @rbs windows: Array[Window]
+  # @rbs return: String
+  def bar_text: (Array[Window] windows) -> String
+
+  # @rbs windows: Array[Window]
+  # @rbs return: String
+  def bar_class: (Array[Window] windows) -> String
+
+  # @rbs window: Window
+  # @rbs now: Time
+  # @rbs return: Pace?
+  def pace: (Window window, Time now) -> Pace?
+
+  # @rbs windows: Array[Window]
+  # @rbs fetched_at: Time
+  # @rbs return: Hash[String, untyped]
+  def to_cache: (Array[Window] windows, fetched_at: Time) -> Hash[String, untyped]
+
+  # @rbs raw: Hash[String, untyped]
+  # @rbs return: Array[Window]?
+  def windows_from_cache: (Hash[String, untyped] raw) -> Array[Window]?
+
+  # @rbs raw: Hash[String, untyped]
+  # @rbs now: Time
+  # @rbs return: bool
+  def fresh?: (Hash[String, untyped] raw, Time now) -> bool
+
+  # @rbs raw: Hash[String, untyped]
+  # @rbs return: String?
+  def failure: (Hash[String, untyped] raw) -> String?
+
+  private
+
+  # @rbs entry: Hash[String, untyped]
+  # @rbs span: Span
+  # @rbs return: Window?
+  def parse_window: (Hash[String, untyped] entry, Span span) -> Window?
+end

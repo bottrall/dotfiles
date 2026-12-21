@@ -4,3 +4,9 @@
 .riffer/sessions/
 # Claude Code worktrees for isolated sessions
 .claude/worktrees/
+# Ruby tooling
+/.bundle/
+/vendor/
+/.gem_rbs_collection/
+/tmp/
+/coverage/

@@ -1,0 +1,12 @@
+# Generated from lib/dotfiles/menus/calendar.rb with RBS::Inline
+
+module Dotfiles::Menus::Calendar
+  # @rbs year: Integer
+  # @rbs return: Integer
+  def days_in_year: (Integer year) -> Integer
+
+  # @rbs day: Date
+  # @rbs today: Date
+  # @rbs return: [String, String, String]
+  def header_lines: (Date day, Date today) -> [ String, String, String ]
+end

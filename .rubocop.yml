@@ -1,0 +1,22 @@
+plugins:
+  - rubocop-bottrall
+
+inherit_gem:
+  rubocop-bottrall:
+    - config/base.yml
+    - config/rbs-inline.yml
+
+inherit_mode:
+  merge:
+    - Exclude
+    - Include
+
+AllCops:
+  TargetRubyVersion: 4.0
+  Include:
+    - .config/**/*.rb
+    - .config/hotglass/generate
+
+Bottrall/NoMocking:
+  OwnedNamespaces:
+    - Dotfiles

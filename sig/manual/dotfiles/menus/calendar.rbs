@@ -1,0 +1,3 @@
+module Dotfiles::Menus::Calendar
+  extend ::Dotfiles::Menus::Calendar
+end

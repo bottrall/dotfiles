@@ -1,0 +1,40 @@
+# Generated from lib/dotfiles/case_rgb/wire.rb with RBS::Inline
+
+module Dotfiles::CaseRgb::Wire
+  # @rbs id: Integer
+  # @rbs device: Integer
+  # @rbs payload: String
+  # @rbs return: String
+  def packet: (Integer id, ?device: Integer, ?payload: String) -> String
+
+  # @rbs value: Integer
+  # @rbs return: String
+  def u32: (Integer value) -> String
+
+  # @rbs text: String
+  # @rbs return: String
+  def string: (String text) -> String
+
+  # @rbs buffer: String
+  # @rbs offset: Integer
+  # @rbs return: Integer
+  def read_u16: (String buffer, Integer offset) -> Integer
+
+  # @rbs buffer: String
+  # @rbs offset: Integer
+  # @rbs return: Integer
+  def read_u32: (String buffer, Integer offset) -> Integer
+
+  # @rbs buffer: String
+  # @rbs offset: Integer
+  # @rbs return: [String, Integer]
+  def read_string: (String buffer, Integer offset) -> [ String, Integer ]
+
+  # @rbs hex: String
+  # @rbs return: Integer
+  def color: (String hex) -> Integer
+
+  # @rbs color: Integer
+  # @rbs return: String
+  def hex: (Integer color) -> String
+end

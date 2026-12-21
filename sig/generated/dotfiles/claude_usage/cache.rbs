@@ -1,0 +1,16 @@
+# Generated from lib/dotfiles/claude_usage/cache.rb with RBS::Inline
+
+module Dotfiles::ClaudeUsage::Cache
+  # @rbs home: String
+  # @rbs return: String
+  def path: (String home) -> String
+
+  # @rbs path: String
+  # @rbs return: Hash[String, untyped]?
+  def read: (String path) -> Hash[String, untyped]?
+
+  # @rbs path: String
+  # @rbs raw: Hash[String, untyped]
+  # @rbs return: void
+  def write: (String path, Hash[String, untyped] raw) -> void
+end

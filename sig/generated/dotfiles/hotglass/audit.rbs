@@ -1,0 +1,50 @@
+# Generated from lib/dotfiles/hotglass/audit.rb with RBS::Inline
+
+module Dotfiles::Hotglass::Audit
+  ROLES: Array[String]
+
+  class Check < Data
+    attr_reader surface(): String
+
+    attr_reader backdrop(): String
+
+    attr_reader role(): String
+
+    attr_reader ratio(): Float
+
+    attr_reader min(): Float
+
+    attr_reader pass(): bool
+
+    def self.new: (String surface, String backdrop, String role, Float ratio, Float min, bool pass) -> instance
+                | (surface: String, backdrop: String, role: String, ratio: Float, min: Float, pass: bool) -> instance
+
+    def self.members: () -> [ :surface, :backdrop, :role, :ratio, :min, :pass ]
+
+    def members: () -> [ :surface, :backdrop, :role, :ratio, :min, :pass ]
+  end
+
+  # @rbs tokens: Hash[String, untyped]
+  # @rbs return: Array[Check]
+  def checks: (Hash[String, untyped] tokens) -> Array[Check]
+
+  # @rbs checks: Array[Check]
+  # @rbs return: String
+  def table: (Array[Check] checks) -> String
+
+  private
+
+  # @rbs tokens: Hash[String, untyped]
+  # @rbs surface: String
+  # @rbs backdrop: String
+  # @rbs role: String
+  # @rbs ground: String
+  # @rbs return: Check
+  def measure: (Hash[String, untyped] tokens, String surface, String backdrop, String role, String ground) -> Check
+
+  # @rbs tokens: Hash[String, untyped]
+  # @rbs role: String
+  # @rbs ground: String
+  # @rbs return: String
+  def ink: (Hash[String, untyped] tokens, String role, String ground) -> String
+end

@@ -113,7 +113,7 @@
   "custom/claude-usage": {
     // Clawd (the Claude Code crab) + usage text in one module: the crab is a
     // CSS background so hover covers the whole unit. The Ruby script polls
-    // the official usage endpoint; see claude_usage.rb. Click opens the usage
+    // the official usage endpoint; see NOTES.md. Click opens the usage
     // menu (resets, pace, projection), which reads the script's cache.
     "exec": "~/.config/waybar/scripts/claude_usage.rb",
     "return-type": "json",

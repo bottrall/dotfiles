@@ -1,0 +1,3 @@
+module Dotfiles::Menus::Wifi
+  extend ::Dotfiles::Menus::Wifi
+end

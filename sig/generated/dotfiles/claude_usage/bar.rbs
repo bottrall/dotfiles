@@ -1,0 +1,32 @@
+# Generated from lib/dotfiles/claude_usage/bar.rb with RBS::Inline
+
+module Dotfiles::ClaudeUsage::Bar
+  ENDPOINT: URI::Generic
+
+  HEADERS: Hash[String, String]
+
+  UNAVAILABLE: Hash[Symbol, String]
+
+  # @rbs now: Time
+  # @rbs cache_path: String
+  # @rbs credentials_path: String
+  # @rbs http: singleton(Net::HTTP)
+  # @rbs return: Hash[Symbol, String]
+  def payload: (now: Time, cache_path: String, credentials_path: String, http: singleton(Net::HTTP)) -> Hash[Symbol, String]
+
+  # @rbs credentials_path: String
+  # @rbs now: Time
+  # @rbs return: String | Dotfiles::ClaudeUsage::Failure
+  def token: (String credentials_path, Time now) -> (String | Dotfiles::ClaudeUsage::Failure)
+
+  # @rbs token: String | Dotfiles::ClaudeUsage::Failure
+  # @rbs http: singleton(Net::HTTP)
+  # @rbs return: Array[Dotfiles::ClaudeUsage::Window] | Dotfiles::ClaudeUsage::Failure
+  def fetch: (String | Dotfiles::ClaudeUsage::Failure token, singleton(Net::HTTP) http) -> (Array[Dotfiles::ClaudeUsage::Window] | Dotfiles::ClaudeUsage::Failure)
+
+  private
+
+  # @rbs windows: Array[Dotfiles::ClaudeUsage::Window]
+  # @rbs return: Hash[Symbol, String]
+  def show: (Array[Dotfiles::ClaudeUsage::Window] windows) -> Hash[Symbol, String]
+end

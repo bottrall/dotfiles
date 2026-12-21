@@ -1,0 +1,51 @@
+# Generated from lib/dotfiles/hotglass/outputs.rb with RBS::Inline
+
+module Dotfiles::Hotglass::Outputs
+  SATTY_SWATCHES: Array[Symbol]
+
+  HYPRLAND_SPEEDS: Array[String]
+
+  # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
+  # @rbs return: String
+  def colors_css: (Hash[Symbol, Dotfiles::Hotglass::color] colors) -> String
+
+  # @rbs tokens: Hash[String, untyped]
+  # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
+  # @rbs return: String
+  def hyprland_lua: (Hash[String, untyped] tokens, Hash[Symbol, Dotfiles::Hotglass::color] colors) -> String
+
+  # @rbs value: untyped
+  # @rbs return: String
+  def lua_value: (untyped value) -> String
+
+  # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
+  # @rbs return: Hash[String, untyped]
+  def clipse_theme: (Hash[Symbol, Dotfiles::Hotglass::color] colors) -> Hash[String, untyped]
+
+  # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
+  # @rbs return: String
+  def starship_block: (Hash[Symbol, Dotfiles::Hotglass::color] colors) -> String
+
+  # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
+  # @rbs return: String
+  def satty_block: (Hash[Symbol, Dotfiles::Hotglass::color] colors) -> String
+
+  # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
+  # @rbs return: String
+  def design_table: (Hash[Symbol, Dotfiles::Hotglass::color] colors) -> String
+
+  private
+
+  # @rbs name: Symbol
+  # @rbs return: String
+  def css_name: (Symbol name) -> String
+
+  # @rbs tokens: Hash[String, untyped]
+  # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
+  # @rbs return: Hash[Symbol, untyped]
+  def hyprland_table: (Hash[String, untyped] tokens, Hash[Symbol, Dotfiles::Hotglass::color] colors) -> Hash[Symbol, untyped]
+
+  # @rbs name: Symbol
+  # @rbs return: String
+  def camel: (Symbol name) -> String
+end

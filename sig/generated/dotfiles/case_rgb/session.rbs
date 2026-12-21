@@ -1,0 +1,34 @@
+# Generated from lib/dotfiles/case_rgb/session.rb with RBS::Inline
+
+module Dotfiles::CaseRgb::Session
+  # @rbs sock: ::Socket
+  # @rbs color: Integer
+  # @rbs return: Dotfiles::CaseRgb::result
+  def apply: (::Socket sock, Integer color) -> Dotfiles::CaseRgb::result
+
+  # @rbs sock: ::Socket
+  # @rbs index: Integer
+  # @rbs return: Dotfiles::CaseRgb::Controller
+  def fetch: (::Socket sock, Integer index) -> Dotfiles::CaseRgb::Controller
+
+  private
+
+  # @rbs sock: ::Socket
+  # @rbs index: Integer
+  # @rbs return: [Integer, Dotfiles::CaseRgb::Controller]
+  def located: (::Socket sock, Integer index) -> [ Integer, Dotfiles::CaseRgb::Controller ]
+
+  # @rbs sock: ::Socket
+  # @rbs index: Integer
+  # @rbs controller: Dotfiles::CaseRgb::Controller
+  # @rbs color: Integer
+  # @rbs return: Dotfiles::CaseRgb::result
+  def update: (::Socket sock, Integer index, Dotfiles::CaseRgb::Controller controller, Integer color) -> Dotfiles::CaseRgb::result
+
+  # @rbs sock: ::Socket
+  # @rbs id: Integer
+  # @rbs device: Integer
+  # @rbs payload: String
+  # @rbs return: String
+  def request: (::Socket sock, Integer id, ?device: Integer, ?payload: String) -> String
+end

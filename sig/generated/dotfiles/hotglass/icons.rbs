@@ -1,0 +1,59 @@
+# Generated from lib/dotfiles/hotglass/icons.rb with RBS::Inline
+
+module Dotfiles::Hotglass::Icons
+  class Palette < Data
+    attr_reader body(): String
+
+    attr_reader outline(): String
+
+    attr_reader mark(): String
+
+    attr_reader accent(): String
+
+    def self.new: (String body, String outline, String mark, String accent) -> instance
+                | (body: String, outline: String, mark: String, accent: String) -> instance
+
+    def self.members: () -> [ :body, :outline, :mark, :accent ]
+
+    def members: () -> [ :body, :outline, :mark, :accent ]
+  end
+
+  BLANK_MIMETYPES: Array[String]
+
+  INDEX: String
+
+  # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
+  # @rbs return: Hash[String, String]
+  def theme: (Hash[Symbol, Dotfiles::Hotglass::color] colors) -> Hash[String, String]
+
+  private
+
+  # @rbs mark: String
+  # @rbs return: Hash[String, String]
+  def places: (String mark) -> Hash[String, String]
+
+  # @rbs mark: String
+  # @rbs return: Hash[String, String]
+  def mimetypes: (String mark) -> Hash[String, String]
+
+  # @rbs mark: String
+  # @rbs path: String
+  # @rbs width: Integer | Float
+  # @rbs return: String
+  def stroke: (String mark, String path, ?Integer | Float width) -> String
+
+  # @rbs glyph: String
+  # @rbs palette: Palette
+  # @rbs return: String
+  def folder: (String glyph, Palette palette) -> String
+
+  # @rbs marks: String
+  # @rbs palette: Palette
+  # @rbs return: String
+  def page: (String marks, Palette palette) -> String
+
+  # @rbs base: String
+  # @rbs glyph: String
+  # @rbs return: String
+  def svg: (String base, String glyph) -> String
+end

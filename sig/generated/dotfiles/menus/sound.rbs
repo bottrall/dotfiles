@@ -1,0 +1,136 @@
+# Generated from lib/dotfiles/menus/sound.rb with RBS::Inline
+
+module Dotfiles::Menus::Sound
+  FULL: Float
+
+  GLYPHS: Hash[Symbol, String]
+
+  APP_GLYPHS: Hash[String, String]
+
+  WEB_GLYPH: String
+
+  BROWSERS: Array[String]
+
+  SUFFIX: Regexp
+
+  class Device < Data
+    attr_reader name(): String
+
+    attr_reader nick(): String?
+
+    attr_reader description(): String
+
+    attr_reader label(): String
+
+    attr_reader volume(): Integer
+
+    attr_reader mute(): bool
+
+    attr_reader default(): bool
+
+    def self.new: (String name, String? nick, String description, String label, Integer volume, bool mute, bool default) -> instance
+                | (name: String, nick: String?, description: String, label: String, volume: Integer, mute: bool, default: bool) -> instance
+
+    def self.members: () -> [ :name, :nick, :description, :label, :volume, :mute, :default ]
+
+    def members: () -> [ :name, :nick, :description, :label, :volume, :mute, :default ]
+  end
+
+  class App < Data
+    attr_reader name(): String
+
+    attr_reader binary(): String
+
+    attr_reader indices(): Array[Integer]
+
+    attr_reader volume(): Integer
+
+    def self.new: (String name, String binary, Array[Integer] indices, Integer volume) -> instance
+                | (name: String, binary: String, indices: Array[Integer], volume: Integer) -> instance
+
+    def self.members: () -> [ :name, :binary, :indices, :volume ]
+
+    def members: () -> [ :name, :binary, :indices, :volume ]
+  end
+
+  class Snapshot < Data
+    attr_reader sinks(): Array[Device]
+
+    attr_reader sources(): Array[Device]
+
+    attr_reader apps(): Array[App]
+
+    def self.new: (Array[Device] sinks, Array[Device] sources, Array[App] apps) -> instance
+                | (sinks: Array[Device], sources: Array[Device], apps: Array[App]) -> instance
+
+    def self.members: () -> [ :sinks, :sources, :apps ]
+
+    def members: () -> [ :sinks, :sources, :apps ]
+  end
+
+  # @rbs volume: Hash[String, Hash[String, untyped]]?
+  # @rbs return: Integer
+  def volume_pct: (Hash[String, Hash[String, untyped]]? volume) -> Integer
+
+  # @rbs description: String
+  # @rbs return: String
+  def short_label: (String description) -> String
+
+  # @rbs entry: Hash[String, untyped]
+  # @rbs default_name: String
+  # @rbs return: Device
+  def device: (Hash[String, untyped] entry, String default_name) -> Device
+
+  # @rbs json: String
+  # @rbs default_name: String
+  # @rbs return: Array[Device]
+  def parse_sinks: (String json, String default_name) -> Array[Device]
+
+  # @rbs json: String
+  # @rbs default_name: String
+  # @rbs return: Array[Device]
+  def parse_sources: (String json, String default_name) -> Array[Device]
+
+  # @rbs json: String
+  # @rbs return: Array[App]
+  def parse_apps: (String json) -> Array[App]
+
+  # @rbs default_sink: String
+  # @rbs default_source: String
+  # @rbs sinks: String
+  # @rbs sources: String
+  # @rbs inputs: String
+  # @rbs return: Snapshot?
+  def snapshot: (default_sink: String, default_source: String, sinks: String, sources: String, inputs: String) -> Snapshot?
+
+  # @rbs app: App
+  # @rbs return: String
+  def app_glyph: (App app) -> String
+
+  # @rbs snapshot: Snapshot?
+  # @rbs return: Device?
+  def default_sink: (Snapshot? snapshot) -> Device?
+
+  # @rbs sink: Device?
+  # @rbs return: [String, String]
+  def header_text: (Device? sink) -> [ String, String ]
+
+  # @rbs device: Device
+  # @rbs return: String?
+  def device_caption: (Device device) -> String?
+
+  # @rbs snapshot: Snapshot
+  # @rbs return: Array[untyped]
+  def signature: (Snapshot snapshot) -> Array[untyped]
+
+  private
+
+  # @rbs json: String
+  # @rbs return: Array[Hash[String, untyped]]
+  def entries: (String json) -> Array[Hash[String, untyped]]
+
+  # @rbs name: String
+  # @rbs streams: Array[Hash[String, untyped]]
+  # @rbs return: App
+  def app: (String name, Array[Hash[String, untyped]] streams) -> App
+end
