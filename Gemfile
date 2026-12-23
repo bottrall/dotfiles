@@ -14,7 +14,7 @@ group :development, :test do
   gem 'rake', '~> 13.4', require: false
   gem 'simplecov', '~> 1.3', require: false
 
-  gem 'rubocop-bottrall', '~> 0.4', '>= 0.4.1', require: false
+  gem 'rubocop-bottrall', '~> 0.6', require: false
 
   gem 'rbs', '~> 4.2', require: false
   gem 'rbs-inline', '~> 0.14', require: false
