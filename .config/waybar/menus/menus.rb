@@ -4,6 +4,8 @@
 require 'rbconfig'
 
 LAYER_SHELL_LIB = '/usr/lib/libgtk4-layer-shell.so'
+# gtk4-layer-shell works only when it's loaded before libwayland, which loading GTK pulls in first:
+# https://github.com/wmww/gtk4-layer-shell/blob/main/linking.md
 if File.exist?(LAYER_SHELL_LIB) && !ENV.fetch('LD_PRELOAD', '').include?(LAYER_SHELL_LIB)
   preload = [LAYER_SHELL_LIB, ENV.fetch('LD_PRELOAD', nil)].compact.reject(&:empty?).join(':')
   exec({ 'LD_PRELOAD' => preload }, RbConfig.ruby, __FILE__, *ARGV)
