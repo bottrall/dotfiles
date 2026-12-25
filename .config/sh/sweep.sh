@@ -22,7 +22,9 @@
 #     flag unmerged .pacnew/.pacsave files (Arch; prompts for sudo)
 #   - uninstall nvm node versions and rbenv rubies no repo needs
 #   - install missing default gems (~/.rbenv/default-gems) into kept rubies
-#   - pnpm store prune, nvm cache clear, gem cleanup on kept rubies
+#   - uninstall superseded gem versions from kept rubies, except any that a
+#     Gemfile.lock in the repos, their worktrees or this dotfiles repo pins
+#   - pnpm store prune, nvm cache clear
 #   - docker system prune (volumes and tagged images untouched)
 # Failed or skipped steps are listed in the summary, and sweep exits non-zero.
 #
@@ -79,6 +81,7 @@ sweep() (
 
   NODE_SPECS=()
   RUBY_SPECS=()
+  CHECKOUTS=()
   SUMMARY=()
 
   disk_free_kb() { df -k "$HOME" | awk 'NR==2 {print $4}'; }
@@ -391,6 +394,7 @@ sweep() (
 
     for p in "${wt_paths[@]}"; do
       collect_versions "$p"
+      [[ -d "$p" ]] && CHECKOUTS+=("$p")
     done
 
     if [[ -n "$(git -C "$repo" status --porcelain --untracked-files=no)" ]]; then
@@ -469,6 +473,45 @@ sweep() (
     run nvm cache clear
   fi
 
+  # --- superseded gems -------------------------------------------------------------
+
+  # `gem cleanup` keeps only the newest version of each gem, even when a lockfile
+  # pins an older one, and has no way to exclude a version. So take its list of
+  # what it would remove and leave out what's pinned.
+
+  # name:version of every gem pinned by a Gemfile.lock under the given directories
+  pinned_gems() {
+    find "$@" \( -name .git -o -name node_modules \) -prune -o -type f -name Gemfile.lock -exec awk '
+      bundler { print "bundler:" $1; bundler = 0 }
+      /^BUNDLED WITH/ { bundler = 1 }
+      /^    [^ ]+ \(/ { version = $2; gsub(/[()]/, "", version); sub(/-.*/, "", version); print $1 ":" version }
+    ' {} + | sort -u
+  }
+
+  # name:version of every gem `gem cleanup` would remove from a ruby
+  superseded_gems() {
+    env RBENV_VERSION="$1" rbenv exec ruby -e '
+      names = `gem cleanup --dry-run`.scan(/Would uninstall (\S+)/).flatten
+      exit 1 unless $?.success?
+      puts Gem::Specification.select { |s| names.include?(s.full_name) }.map { |s| "#{s.name}:#{s.version}" }
+    ' | sort -u
+  }
+
+  # Removing a gem can free the ones it depended on, so repeat until nothing changes.
+  clean_gems() {
+    local ruby="$1" pinned="$2" superseded unpinned last="" gems g
+    while true; do
+      superseded=$(superseded_gems "$ruby") || { fail "ruby $ruby: couldn't list superseded gems"; return 1; }
+      unpinned=$(comm -23 <(printf '%s\n' "$superseded") <(printf '%s\n' "$pinned"))
+      [[ -z "$unpinned" || "$unpinned" == "$last" ]] && return 0
+      last="$unpinned"
+      gems=()
+      while IFS= read -r g; do gems+=("$g"); done <<< "$unpinned"
+      run env RBENV_VERSION="$ruby" rbenv exec gem uninstall --no-executables --abort-on-dependent "${gems[@]}" \
+        || { fail "ruby $ruby: gem uninstall failed"; return 1; }
+    done
+  }
+
   # --- ruby versions (rbenv) ---------------------------------------------------------
 
   if command -v rbenv >/dev/null; then
@@ -509,12 +552,18 @@ sweep() (
       fi
     fi
 
-    # closest thing to a store prune for ruby: drop superseded gem versions
-    for v in "${RUBY_KEEP[@]}"; do
-      [[ "$v" == "system" ]] && continue
-      rbenv versions --bare | grep -qx "$v" || continue
-      run env RBENV_VERSION="$v" rbenv exec gem cleanup
-    done
+    # closest thing to a store prune for ruby. The dotfiles repo isn't usually in
+    # repos(), but its desktop scripts load their gems from its lockfile.
+    if dotfiles=$(git -C "$HOME/.config/sh" rev-parse --show-toplevel) \
+      && pinned=$(pinned_gems "$dotfiles" "${CHECKOUTS[@]}"); then
+      for v in "${RUBY_KEEP[@]}"; do
+        [[ "$v" == "system" ]] && continue
+        rbenv versions --bare | grep -qx "$v" || continue
+        clean_gems "$v" "$pinned"
+      done
+    else
+      fail "couldn't read which gems are pinned — superseded gems left installed"
+    fi
   fi
 
   # --- caches --------------------------------------------------------------------------
