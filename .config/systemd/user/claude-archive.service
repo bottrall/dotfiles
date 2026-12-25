@@ -1,0 +1,12 @@
+[Unit]
+Description=Copy Claude Code and riffer transcripts to ~/claude-archive
+OnFailure=claude-archive-failed.service
+
+[Service]
+Type=oneshot
+UMask=0077
+# rsync exits 24 when a file is deleted mid-copy, which a live session can do:
+# https://download.samba.org/pub/rsync/rsync.1#EXIT_VALUES
+SuccessExitStatus=24
+ExecStart=/usr/bin/rsync -a %h/.claude/projects %h/.claude/history.jsonl %h/claude-archive/
+ExecStart=/usr/bin/rsync -a %h/.riffer/sessions %h/claude-archive/riffer/

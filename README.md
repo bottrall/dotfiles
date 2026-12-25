@@ -26,6 +26,8 @@ Personal dotfiles for macOS and Arch Linux.
 
 **riffer-rig** — `.riffer/`, symlinked into `~/.riffer/`: the same instructions adapted for [riffer-rig](https://github.com/bottrall/riffer-rig); skills come from `.agents/skills/` (above). `~/.riffer/auth.json` holds API keys and is never linked or committed.
 
+**Transcript archive** (Linux) — `.config/systemd/user/claude-archive.timer` copies Claude Code and riffer-rig transcripts to `~/claude-archive` every day and never deletes from it. See `NOTES.md`.
+
 ## Ruby
 
 The desktop's Ruby (hotglass's generator, the Claude usage bar module, the case fan RGB, and the bar menus' logic) lives in `lib/dotfiles/` under the `Dotfiles::` namespace, loaded by Zeitwerk, typed with rbs-inline and checked by Steep, and tested to 100% branch coverage. It follows the [workshop](https://github.com/bottrall/workshop) Ruby conventions. The scripts under `.config/` are thin entry points: each `require`s `boot.rb`, which loads the repo bundle and `lib/`, then passes in the clock, paths, sockets and HTTP client the code needs. The menus' GTK code stays in `.config/waybar/menus/`, outside the type check and coverage, since ruby-gnome ships no signatures.

@@ -1,0 +1,8 @@
+[Unit]
+Description=Notify that the transcript archive failed
+
+[Service]
+Type=oneshot
+Restart=on-failure
+RestartSec=30
+ExecStart=/usr/bin/notify-send -u critical "Transcript archive failed" "systemctl --user status claude-archive"
