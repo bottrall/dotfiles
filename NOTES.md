@@ -33,6 +33,24 @@ uv run --no-project --with openrgb-python python -c 'from openrgb import OpenRGB
 
 The script's logic lives in `lib/dotfiles/case_rgb/` (tested there; `case_rgb.rb` only opens the socket and restarts the service). It speaks SDK protocol v3, the newest whose controller data has no zone segments (v4) or flags (v5) to walk past; packet ids come from OpenRGB's `NetworkProtocol.h`, and everything on the wire is little-endian. A mode's name is followed by twelve u32s (value, flags, speed min/max, brightness min/max, colours min/max, speed, brightness, direction, colour mode) then a u16 colour count and the colours, and each parsed mode keeps its raw bytes so the update resends it with only the colour mode changed. After a restart the server listens at once but takes about 3 s to detect the board, so the retry polls (20 tries, 0.5 s apart) rather than trying once.
 
+## Transcript archive
+
+Claude Code [deletes transcripts after 30 days](https://code.claude.com/docs/en/claude-directory#cleaned-up-automatically). `claude-archive.timer` copies them, and riffer-rig's sessions, to `~/claude-archive` daily, or at the next login if the machine was off at midnight. It needs rsync:
+
+```sh
+sudo pacman -S rsync
+```
+
+`install.sh` enables the timer, which starts it at the next login. To start it now and make the first copy:
+
+```sh
+systemctl --user start claude-archive.timer claude-archive.service
+```
+
+Never add `--delete` to the rsync commands: it would remove from the archive whatever Claude Code has deleted. A failed copy shows a critical notification, retried until the notification daemon is up. The copy fails until both Claude Code and riffer-rig have been used on the machine, because it doesn't skip missing sources.
+
+The archive is plain text that can include credentials from command output, so it's readable only by its owner and must stay out of this repo. It's on the same disk as the originals, so it isn't a backup.
+
 ## Bar menus
 
 The waybar menus (`.config/waybar/menus/`, design in `.config/hotglass/DESIGN.md`) run as one resident GTK process: Hyprland starts `menus.rb --gapplication-service` at login and `toggle.sh <menu>` toggles one over D-Bus in ~15ms, or starts the script with the menu name if it isn't running (loading the GTK gems takes about a second, which is why it stays resident). After editing a menu, restart it: `pkill -f menus.rb`, then `toggle.sh <menu>`. Workarounds that live in the code:

@@ -1,0 +1,9 @@
+[Unit]
+Description=Archive Claude Code and riffer transcripts daily
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target
