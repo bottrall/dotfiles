@@ -12,7 +12,7 @@ inherit_mode:
     - Include
 
 AllCops:
-  TargetRubyVersion: 4.0
+  TargetRubyVersion: 4.1
   Include:
     - .config/**/*.rb
     - .config/hotglass/generate
