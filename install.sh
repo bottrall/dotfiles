@@ -161,8 +161,11 @@ if [[ "$OS" == "Linux" ]]; then
   link_dir  ".config/uwsm"
   # OpenRGB SDK server for the case fan RGB (.config/hypr/hypridle.conf)
   link_file ".config/systemd/user/openrgb.service"
+  link_file ".config/systemd/user/claude-archive.service"
+  link_file ".config/systemd/user/claude-archive.timer"
+  link_file ".config/systemd/user/claude-archive-failed.service"
   systemctl --user daemon-reload 2>/dev/null || true
-  systemctl --user enable waybar.service hypridle.service hyprpaper.service openrgb.service 2>/dev/null || true
+  systemctl --user enable waybar.service hypridle.service hyprpaper.service openrgb.service claude-archive.timer 2>/dev/null || true
   # Portal routing: FileChooser -> Nautilus via xdg-desktop-portal-gnome
   link_file ".config/xdg-desktop-portal/hyprland-portals.conf"
   # GTK4 apps on Wayland read the icon theme via the settings portal
