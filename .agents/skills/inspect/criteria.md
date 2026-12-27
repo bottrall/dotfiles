@@ -43,6 +43,7 @@ Does the code do the wrong thing, or could it hide a bug? If that's certain, it'
 - It's a clear security or performance defect.
 - It's an unambiguous rule violation you can quote with its file path, or a simplification or idiom fix with a specific replacement, and the code as written does the wrong thing or could hide a bug (e.g. a swallowed error, a test that can't fail, or two copies of the same logic that have to stay in step).
 - It's documentation that makes a false promise people would rely on, e.g. about security or privacy.
+- It adds a line to `AGENTS.md` that is neither something every session needs from the start (the project layout never is) nor a project-wide rule that takes judgement and can't be linted. This belongs to the Simplicity lens, the fix is to delete the line, and it only applies when the change is mine and the task didn't ask for the line.
 
 A false positive here can cost a whole build cycle.
 
