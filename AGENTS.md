@@ -1,37 +1,26 @@
 # dotfiles
 
-Personal dotfiles for macOS and Arch Linux, plus the Ruby behind the Linux desktop (hotglass's generator, the Claude usage bar module, the case fan RGB, and the bar menus). `install.sh` links them into `~`; the README says what each piece is.
+Personal dotfiles for macOS and Arch Linux, plus the Ruby behind the Linux desktop (hotglass's generator, the Claude usage bar module, the case fan RGB, and the bar menus). `install.sh` links them into `~`; the README says what each piece is. `.claude/` and `.riffer/` are the global agent instructions this repo ships, not instructions for working on it.
 
 ## Commands
 
 Everything runs through its `bin/` script, never a tool directly (`rake`, `rubocop`, `steep`, `rbs-inline`).
 
-| Script                     | What it does                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------- |
-| `bin/setup`                | Install dependencies on a fresh checkout                                        |
-| `bin/test [paths]`         | Run the tests; pass files to run only those                                     |
-| `bin/lint [--fix] [paths]` | Check lint and formatting; `--fix` fixes what it can                            |
-| `bin/typecheck`            | Type-check the code                                                             |
-| `bin/generate`             | Regenerate the generated files                                                  |
-| `bin/check`                | `bin/lint --fix`, `bin/typecheck`, `bin/test`: run before calling a change done |
-| `bin/ci`                   | Run exactly what CI runs, without fixes: run before pushing                     |
+| Script                     | What it does                                                                                    |
+| -------------------------- | ----------------------------------------------------------------------------------------------- |
+| `bin/setup`                | Install dependencies on a fresh checkout                                                        |
+| `bin/test [paths]`         | Run the tests; pass files to run only those                                                     |
+| `bin/lint [--fix] [paths]` | Check lint and formatting; `--fix` fixes what it can                                            |
+| `bin/typecheck`            | Type-check the code                                                                             |
+| `bin/generate`             | Regenerate the generated files                                                                  |
+| `bin/check`                | `bin/lint --fix`, then `bin/typecheck` and `bin/test` at once: run before calling a change done |
+| `bin/ci`                   | Run exactly what CI runs, without fixes: run before pushing                                     |
 
-## Layout
+## Working in this repo
 
-- The repo root mirrors `~`: `.config/`, `.local/`, `.rbenv/`, `.claude/`, `.riffer/` and `.agents/` are payload, and `install.sh` links each named path into place (some only on one OS). `.claude/` and `.riffer/` are the global agent instructions this repo ships, not instructions for working on it.
-- `lib/dotfiles.rb` sets up Zeitwerk, which loads everything under `lib/`, so a file's path must match its constant's name (`lib/dotfiles/case_rgb/wire.rb` is `Dotfiles::CaseRgb::Wire`). Never `require` a file in `lib/`. Namespaces are compact (`module Dotfiles::Menus::Wifi`).
-- `lib/dotfiles/` holds the behaviour, each module pure apart from the I/O it's handed:
-  - `hotglass/`, the design-token generator: colour maths, the contrast audit, the ERB template context, the derived outputs, the icon theme, and `generator.rb`, which works out every file before writing any;
-  - `claude_usage/`, the usage model, the cache file, and `bar.rb`, the waybar module's fetch-or-serve-cache step;
-  - `case_rgb/`, the OpenRGB SDK wire format, controller parsing, request payloads, and the session over a socket;
-  - `menus/`, what the bar menus show: parsing nmcli, pactl and playerctl output, header text, glyphs, and where a menu opens.
-- The entry points under `.config/` (`hotglass/generate`, `waybar/scripts/claude_usage.rb`, `hypr/scripts/case_rgb.rb`, `waybar/menus/menus.rb`) `require` the root `boot.rb`, which loads the bundle and `lib/`, then wire in the clock, paths, sockets, HTTP and output streams. Keep them to wiring.
-- `.config/waybar/menus/` keeps the menus' GTK widgets: ruby-gnome ships no signatures, so they stay outside `lib/`, the type check and coverage, but are linted. Logic a widget needs goes in `lib/dotfiles/menus/` with a test.
-- Generated files are committed: `.config/hotglass/generate` writes the themed configs, and `bin/generate` writes `sig/generated/`.
-- `Rakefile` and `rakelib/` hold the tasks behind `bin/`; `rakelib/sig_check.rb` lints the signatures, and `test/rakelib/` tests it.
-- `test/` mirrors `lib/`: `test/dotfiles/menus/wifi_test.rb` tests `lib/dotfiles/menus/wifi.rb`. Shared test helpers and fakes (an HTTP client, an OpenRGB server, hotglass tokens) go in `test/support/`.
-- `sig/generated/` holds the signatures `bin/generate` writes from `lib/`'s inline annotations, `sig/manual/` the hand-written ones, mirroring `lib/`, and `sig/_private/` stubs for gaps in third-party signatures.
-- The desktop scripts run on rbenv's global Ruby from any directory, so the `Gemfile` doesn't pin one; CI tests on `.ruby-version`. `gtk4` is in the optional `desktop` group, which only the Linux desktop enables.
+- Keep the entry points under `.config/` to wiring: the clock, paths, sockets, HTTP and output streams. Behaviour goes in `lib/dotfiles/`, pure apart from the I/O it's handed.
+- The menus' GTK widgets in `.config/waybar/menus/` are outside the type check and coverage, so logic a widget needs goes in `lib/dotfiles/menus/` with a test.
+- The themed configs are generated too, but not by `bin/generate`: change hotglass's tokens or templates, run `.config/hotglass/generate`, and commit the result.
 
 ## Commits
 
@@ -44,12 +33,14 @@ PR titles are [Conventional Commits](https://www.conventionalcommits.org/); each
 - Write pure functions where possible; isolate side effects (I/O, DB, network) behind clear boundaries.
 - Use a class only when an instance has identity, lifecycle, or mutable state. Otherwise use a module of pure functions.
 - Don't use thrown exceptions for control flow: return an explicit result type, or follow the pattern this repo already uses. Reserve `throw` / `raise` for truly exceptional circumstances: programmer errors, unrecoverable state, framework-level boundaries.
-- Fit the code to the rule. When a lint rule or type check fails, restructure the code until it passes. A config exemption is only for code the rule is genuinely wrong about: keep it narrow and rare, and put a comment beside it saying why.
+- Fit the code to the rule. When a lint rule or type check fails, restructure the code until it passes. A config exemption is only for code the rule is genuinely wrong about: keep it narrow and rare.
 - Ruby idioms: use `partition` rather than `any?` plus `reject`. Inline a single-use constant unless its name explains something. Extract a `let` once it has two users.
 
 ### Dependency injection
 
-Don't construct or reach for collaborators inside a function or class: accept them as constructor or function parameters, typed as the **smallest interface** that captures what the function actually uses (`Emailer` with a `send` method, not `SendgridEmailService` with its 40-method API). Wire concrete implementations at the **application edge**: `main`, the entry point, a composition root. Take the field you read, not the record that holds it.
+Don't construct or reach for collaborators in a function or class body: accept them as constructor or function parameters, typed as the **smallest interface** that captures what the function actually uses (`Emailer` with a `send` method, not `SendgridEmailService` with its 40-method API). Wire concrete implementations in a parameter's default value, or at the **application edge**: `main`, the entry point, a composition root. Take the field you read, not the record that holds it.
+
+A default builds the real collaborator (`check_invite: CheckInvite.new`) or reads the setting (`origin: ENV.fetch('ORIGIN')`), so only a test with a fake has to pass one. Each call that uses a default builds a new instance, so when callers must share one, build it at the edge and pass it in.
 
 **Smell:** a long parameter list is a sign the unit does too much. Treat it as a question, not a limit: when you add a parameter to a list that's already long, or meet one, work out why it grew. Usually some parameters are only passed through to another call, different parts of the body use different groups of them, or callers always pass some together. Fix the cause: split the unit by responsibility, pass the collaborator that owns the passed-through values, or, if callers already treat a group as one thing, name it as a real concept. Never hide the count in a hash, a `Data` bag or `**options` that exists only to carry the parameters.
 
