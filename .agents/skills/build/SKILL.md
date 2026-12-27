@@ -17,7 +17,7 @@ Blocked means missing access, an action that's irreversible or touches productio
 ## Inputs
 
 - The task: the text passed in, or the task from the current conversation. If neither is clear, stop and ask what to build.
-- The cycle cap: default 3, or my number.
+- The cycle cap: default 5, or my number.
 
 The cycle rule: when a HIGH SIGNAL finding or a CI failure sends the loop back, go back to Phase 2 with the details if you're under the cap, and hand back if you're at it.
 
@@ -58,7 +58,7 @@ Every cycle, invoke the `inspect` skill. Don't re-run its steps from memory. Giv
 
 ### Gate
 
-The report isn't a stopping point. In the same message, follow it with a line starting `**Gate:**` that gives the outcome and the cycle, e.g. `**Gate:** in-passing only, cycle 1 of 3, so I'm applying them now.` Then start that step in the same message: its first tool call, or the hand-back at the cap. Never end a message on the report.
+The report isn't a stopping point. In the same message, follow it with a line starting `**Gate:**` that gives the outcome and the cycle, e.g. `**Gate:** in-passing only, cycle 1 of 5, so I'm applying them now.` Then start that step in the same message: its first tool call, or the hand-back at the cap. Never end a message on the report.
 
 Act on the report as printed. Don't drop, downgrade or reinterpret a finding because of why you built it that way. A heading without a suffix is HIGH SIGNAL, and `(in-passing)` is Tier 2.
 
