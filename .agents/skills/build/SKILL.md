@@ -80,6 +80,7 @@ When launch prints the PR URL, carry on to 4b.
 
 ### 4b. Monitor CI
 
+- Check `gh pr view <number> --json mergeable` first, again after a few seconds while it says `UNKNOWN`. If it's `CONFLICTING`, follow [Merge conflicts](#merge-conflicts) before anything else here. GitHub doesn't run `pull_request` workflows on a conflicted PR, so missing checks wouldn't mean there are none.
 - Give the checks a moment to register, then watch them with `gh pr checks <number> --watch`, the way the harness notes say.
 - No checks set up: say so and treat CI as passed.
 - All green: do any on-green step from the harness notes, move the ticket to review, and write the success report.
@@ -87,6 +88,17 @@ When launch prints the PR URL, carry on to 4b.
   - Formatter only: run the formatter, commit and push the way `launch` does. Not a cycle.
   - Infrastructure (a runner crash, network trouble, a timeout unrelated to the diff): `gh run rerun <run-id> --failed`, once per check. Not a cycle, but a second failure is a real one.
   - Anything else: apply the cycle rule with the failure details.
+
+## Merge conflicts
+
+For when the PR conflicts with its base. Merge the base in rather than rebasing, so the resolution is one commit that can be reviewed.
+
+1. `git fetch origin`, then `git merge origin/<base-branch>`.
+2. Resolve each file by the rules in step 4 of the `rebase` skill ([SKILL.md](../rebase/SKILL.md)), with two differences. In a merge, `--ours` is this branch and `--theirs` is the base. And if the right resolution isn't obvious, treat it as a design decision instead of asking.
+3. Run the checks from Phase 2 step 3 on the files you resolved, then commit the merge. Don't push it yet.
+4. List the files you resolved by hand, using the first command under [Merge scope](../inspect/SKILL.md#merge-scope) in the `inspect` skill and its rule for which files count, with `HEAD` as `<MERGE>`.
+   - Nothing, or only generated files and lockfiles: skip the review and go to Phase 4.
+   - Anything else: go to Phase 3 and give `inspect` the merge commit's full SHA too, on every cycle until a review of the merge passes the gate. Going there doesn't add a cycle, but the gate applies as usual.
 
 ## Reporting
 
