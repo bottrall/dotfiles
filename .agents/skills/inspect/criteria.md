@@ -24,7 +24,7 @@ E.g. a rule file requires dependency injection and simplicity sees it as needles
 
    Every rule check ends in a **catalog**: what the rule governs in this diff, with a verdict for each item. When the set is too big to list, give a count you could reproduce with `grep` and the method. Use the coarsest catalog that still proves the audit happened, so a mostly compliant set becomes a count.
 
-   A non-compliant item is Tier 1 if it's unambiguous and Tier 2 if it's a judgement call. For a principle rule (one that needs judgement, like a comment policy), assume every added item fails until you can say why it passes. For a comment, that's why a rename or restructure couldn't carry its meaning. The catalog lists each item with that reason instead of a count.
+   Grade a non-compliant item against the bar. For a principle rule (one that needs judgement, like a comment policy), assume every added item fails until you can say why it passes. For a comment, that's why a rename or restructure couldn't carry its meaning. The catalog lists each item with that reason instead of a count.
 
    If a rule can't say what it governs, report the rule itself.
 
@@ -34,24 +34,21 @@ E.g. a rule file requires dependency injection and simplicity sees it as needles
 
 ## The bar
 
-Is it certain, or a judgement call the owner would plausibly make?
+Does the code do the wrong thing, or could it hide a bug? If that's certain, it's Tier 1. Anything else worth fixing is Tier 2, however clear it is.
 
 ### Tier 1: HIGH SIGNAL (sends the loop back)
 
 - It won't compile or parse.
 - It will definitely give wrong results.
 - It's a clear security or performance defect.
-- It's an unambiguous rule violation you can quote with its file path.
-- It's a concrete, clearly beneficial simplification or idiom fix with a specific replacement.
+- It's an unambiguous rule violation you can quote with its file path, or a simplification or idiom fix with a specific replacement, and the code as written does the wrong thing or could hide a bug (e.g. a swallowed error, a test that can't fail, or two copies of the same logic that have to stay in step).
+- It's documentation that makes a false promise people would rely on, e.g. about security or privacy.
 
 A false positive here can cost a whole build cycle.
 
 ### Tier 2: In-passing (reported, fixed without a cycle)
 
-A cheap, safe judgement call. Only the Rules and Simplicity lenses have one:
-
-- An item that fails a principle rule in a way that takes judgement, e.g. a comment that restates the code, repeats the signature, narrates history or sits in the wrong place.
-- A small departure from a written convention (naming, idiom), with a concrete replacement.
+Worth fixing, but not worth another review. Only the Rules and Simplicity lenses have one: a rule violation, simplification or idiom fix that misses the Tier 1 bar, with a concrete replacement. E.g. stale docs, a mechanical test-style fix (naming, order, layout), or a comment that restates the code, repeats the signature, narrates history or sits in the wrong place.
 
 The bar is whether the owner would plausibly agree. A false positive costs seconds, and a miss means I catch it by hand. A Tier 2 fix never adds a comment.
 
