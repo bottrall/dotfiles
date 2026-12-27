@@ -77,11 +77,15 @@ Run the `launch` skill to commit, push, and open or update the draft PR, with th
 - `<base-branch>` is the base from Phase 1.
 - If the task is a ticket, add a closing keyword the tracker recognises (e.g. `Closes <reference>`) under Problem.
 - List any design decisions under **Decisions to check**.
+- After a rebase (4b), push with `git push --force-with-lease`.
 
 When launch prints the PR URL, carry on to 4b.
 
 ### 4b. Monitor CI
 
+- First check `gh pr view <number> --json mergeable`, again after a few seconds while it says `UNKNOWN`. GitHub doesn't run `pull_request` workflows on a conflicted PR, so missing checks wouldn't mean there are none. If it's `CONFLICTING`:
+  - Follow the `rebase` skill ([SKILL.md](../rebase/SKILL.md)) onto `origin/<base-branch>`, except: treat an unclear resolution as a design decision instead of asking, and don't push.
+  - Go back to Phase 3 for a full review, since what earlier reviews assumed may no longer hold. Not a cycle.
 - Give the checks a moment to register, then watch them with `gh pr checks <number> --watch`, the way the harness notes say.
 - No checks set up: say so and treat CI as passed.
 - All green: do any on-green step from the harness notes, move the ticket to review, and write the success report.
