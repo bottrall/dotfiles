@@ -9,6 +9,7 @@
 
 ## Rule files (step 3)
 
-- Discovery: `git ls-files -co --exclude-standard -- '*CLAUDE.md' '*.claude/rules/*'`. That finds `CLAUDE.md`, `.claude/CLAUDE.md` and `.claude/rules/**` at every level.
-- Ownership: `X/CLAUDE.md`, `X/.claude/CLAUDE.md` and `X/.claude/rules/**` are all owned by `X`.
+- Discovery: `git ls-files -co --exclude-standard -- '*AGENTS.md' '*CLAUDE.md' '*.claude/rules/*'`. That finds `AGENTS.md`, `CLAUDE.md`, `.claude/CLAUDE.md` and `.claude/rules/**` at every level.
+- Ownership: `X/AGENTS.md`, `X/CLAUDE.md`, `X/.claude/CLAUDE.md` and `X/.claude/rules/**` are all owned by `X`.
+- Pointers: if one file only points to another (a symlink, or a `CLAUDE.md` containing just `@AGENTS.md`), return only the file it points to.
 - Extra scoping: if a `.claude/rules/` file has `paths:` frontmatter, at least one changed file also has to match those globs.
