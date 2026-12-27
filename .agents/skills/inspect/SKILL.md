@@ -19,19 +19,6 @@ Everything since the branch left its base, including staged and unstaged work. R
 
 The scope commands are `git diff <BASE>`, `git diff --name-only <BASE>` and `git diff --stat <BASE>`. Not a three-dot diff, which drops uncommitted work.
 
-### Merge scope
-
-If you were given a merge commit (`build` does this after resolving conflicts), review only that merge, not the whole branch. These are the scope commands instead, with the merge's full SHA as `<MERGE>`, and they replace `git diff <BASE>` in every step:
-
-- `git show --remerge-diff --format= <MERGE>`: what was changed by hand to resolve the merge, compared with git's automatic merge. The changed files are the ones with a `diff --git` header, even if all they have is a `remerge CONFLICT` line. Don't use `--name-only` or `--stat` here, because they leave those out.
-- `git diff <MERGE>`: fixes made since, including uncommitted ones.
-
-Every reviewer and validator also gets the side diffs as context: `git diff <MERGE>^2...<MERGE>^1` (what this branch changed) and `git diff <MERGE>^1...<MERGE>^2` (what came in).
-
-Give every reviewer and validator this word for word:
-
-> This is a review of a merge. Each side was already reviewed on its own, so look for problems in how they were combined. A problem that needs both sides to happen is in scope wherever it shows up, even in a file that didn't conflict, and the criteria's limits to "the diff" don't exclude it. A problem one side has on its own is out of scope.
-
 ## Authorship
 
 My global instructions only apply if I wrote the change. First match wins:
@@ -74,7 +61,7 @@ Pass both to the reviewers as is.
 
 ### 4. Parallel review
 
-Launch one reviewer per lens, all five at once: Correctness, Security, Rules compliance, Performance, and Simplicity / idiom. Each gets the criteria path, its lens, the rule-file paths and summary from step 3, the task, `BASE` and the scope commands, the Authorship instruction if the change isn't mine, and the Merge scope instruction and side diffs if it's a merge.
+Launch one reviewer per lens, all five at once: Correctness, Security, Rules compliance, Performance, and Simplicity / idiom. Each gets the criteria path, its lens, the rule-file paths and summary from step 3, the task, `BASE` and the scope commands, and the Authorship instruction if the change isn't mine.
 
 Each returns findings as `path:line`, tier, lens and a one-line description. The Rules reviewer also returns its catalogs.
 
@@ -82,7 +69,7 @@ Each returns findings as `path:line`, tier, lens and a one-line description. The
 
 Launch a validator for each Tier 1 finding, all at once, to confirm adversarially that it's real and worth fixing. E.g. if a reviewer says a variable isn't defined, check that it isn't. For a simplicity finding, check the replacement doesn't lose behaviour a higher-ranked criterion needs. For a rule finding, only check that the quoted rule is in the quoted file and the quoted text is in the diff.
 
-A validator gets the criteria path, the finding, `BASE` and the scope commands, the task, the Authorship instruction if the change isn't mine, and the Merge scope instruction and side diffs if it's a merge.
+A validator gets the criteria path, the finding, `BASE` and the scope commands, the task, and the Authorship instruction if the change isn't mine.
 
 ### 6. Filter
 
