@@ -61,13 +61,13 @@ Pass both to the reviewers as is.
 
 ### 4. Parallel review
 
-Launch one reviewer per lens, all five at once: Correctness, Security, Rules compliance, Performance, and Simplicity / idiom. Each gets the criteria path, its lens, the rule-file paths and summary from step 3, the task, `BASE` and the scope commands, and the Authorship instruction if the change isn't mine.
+Launch one reviewer per lens, all at once: Correctness, Security, Rules compliance, Performance, and Simplicity / idiom. If `build` named the lenses to run, launch only those. Each gets the criteria path, its lens, the rule-file paths and summary from step 3, the task, `BASE` and the scope commands, and the Authorship instruction if the change isn't mine.
 
 Each returns findings as `path:line`, tier, lens and a one-line description. The Rules reviewer also returns its catalogs.
 
 ### 5. Validate
 
-Launch a validator for each Tier 1 finding, all at once, to confirm adversarially that it's real and worth fixing. E.g. if a reviewer says a variable isn't defined, check that it isn't. For a simplicity finding, check the replacement doesn't lose behaviour a higher-ranked criterion needs. For a rule finding, only check that the quoted rule is in the quoted file and the quoted text is in the diff.
+Launch a validator for each Tier 1 finding, all at once, to confirm adversarially that it's real and worth fixing. E.g. if a reviewer says a variable isn't defined, check that it isn't. For a simplicity finding, check the replacement doesn't lose behaviour a higher-ranked criterion needs. For a rule finding, only check that the quoted rule is in the quoted file, the quoted text is in the diff, and the finding meets the Tier 1 bar. A Rules or Simplicity finding that's real but misses that bar comes back as Tier 2, not as failed.
 
 A validator gets the criteria path, the finding, `BASE` and the scope commands, the task, and the Authorship instruction if the change isn't mine.
 

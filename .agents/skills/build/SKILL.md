@@ -56,6 +56,8 @@ Leave the changes uncommitted. Launch does the committing.
 
 Every cycle, invoke the `inspect` skill. Don't re-run its steps from memory. Give it the task from Inputs verbatim, never something like "fix these findings".
 
+Cycle 1 runs every lens. On a later cycle, also name the lenses to run: each one that raised a blocker, plus any whose criteria the changes since the last review touch. If you're not sure about a lens, include it.
+
 ### Gate
 
 The report isn't a stopping point. In the same message, follow it with a line starting `**Gate:**` that gives the outcome and the cycle, e.g. `**Gate:** in-passing only, cycle 1 of 5, so I'm applying them now.` Then start that step in the same message: its first tool call, or the hand-back at the cap. Never end a message on the report.
