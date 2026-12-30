@@ -35,12 +35,21 @@ module Dotfiles::Hotglass::Audit
   private
 
   # @rbs tokens: Hash[String, untyped]
+  # @rbs return: Array[Check]
+  def surface_checks: (Hash[String, untyped] tokens) -> Array[Check]
+
+  # @rbs tokens: Hash[String, untyped]
+  # @rbs return: Array[Check]
+  def fade_checks: (Hash[String, untyped] tokens) -> Array[Check]
+
+  # @rbs tokens: Hash[String, untyped]
   # @rbs surface: String
   # @rbs backdrop: String
   # @rbs role: String
+  # @rbs text: String
   # @rbs ground: String
   # @rbs return: Check
-  def measure: (Hash[String, untyped] tokens, String surface, String backdrop, String role, String ground) -> Check
+  def measure: (Hash[String, untyped] tokens, String surface, String backdrop, String role, String text, String ground) -> Check
 
   # @rbs tokens: Hash[String, untyped]
   # @rbs role: String

@@ -5,6 +5,7 @@ return {
   gapsIn = 6,
   gapsOut = 12,
   dimInactive = 0.12,
+  fade = 0.9,
   shadow = { offset = { 0, 8 }, range = 24, color = "rgba(00000059)" },
   blur = { size = 6, passes = 3, noise = 0.02, vibrancy = 0.17 },
   speed = { fast = 1.2, base = 2, exit = 1.4, slow = 3.2 },

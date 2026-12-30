@@ -17,7 +17,17 @@ describe Dotfiles::Hotglass::Audit do
 
   describe '.checks' do
     it 'checks every role over every backdrop of every surface' do
-      assert_equal 8, Dotfiles::Hotglass::Audit.checks(HotglassTokens.tokens).size
+      assert_equal(8, Dotfiles::Hotglass::Audit.checks(HotglassTokens.tokens).count { it.surface == 'window' })
+    end
+
+    it 'checks every role of a faded window over every backdrop' do
+      assert_equal(4, Dotfiles::Hotglass::Audit.checks(HotglassTokens.tokens).count { it.surface == 'fade' })
+    end
+
+    it 'fades the text along with the ground' do
+      accent = Dotfiles::Hotglass::Audit.checks(HotglassTokens.tokens).find { it.surface == 'fade' && it.role == 'accent' }
+
+      assert_in_delta Dotfiles::Hotglass::ColorMath.contrast('E64A9A', '000000'), accent.ratio
     end
 
     it 'measures the accent as it is, whatever the ground' do

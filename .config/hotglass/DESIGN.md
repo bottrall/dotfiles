@@ -48,7 +48,7 @@ Edit `tokens.yml`, then run `./generate`. It audits contrast first and writes no
 | Level | Surface | Edge | Shadow | Members |
 |---|---|---|---|---|
 | 0 Wallpaper | — | — | — | never covered by chrome without glass |
-| 1 Window | `surface.window` | hairline; strong when focused; none when alone | focused only | ghostty, GTK apps, floating btop / clipse / satty |
+| 1 Window | `surface.window`; `elevation.window.fade` for apps that can't draw glass | hairline; strong when focused; none when alone | focused only | ghostty, GTK apps, floating btop / clipse / satty, T3 Code (faded) |
 | 2 Bar | `surface.bar` | hairline bottom | none | waybar |
 | 3 Overlay | `surface.overlay` | default + inner highlight | deep | wofi, swaync, bar menus, swayosd, hyprlock input, GTK tooltips |
 
@@ -151,11 +151,13 @@ They're Ruby (ruby-gnome `gtk4` gem) in one resident process, layer-shell surfac
 
 **Terminal and prompt.** Ghostty uses CaskaydiaCove at 13, 16 × 12 padding, `surface.window` glass, accent caret, `accent.deep` selection, and the ANSI status subset (red, green, yellow, blue, magenta → rail and accent; black, white, cyan stock). The starship prompt keeps its powerline shape on raise tiers with the `accent.deep` directory block; `git_status` turns yellow only when dirty and the arrow turns ember after a failed command.
 
+**T3 Code.** Its window is opaque, so its surfaces are the tokens flattened over black and Hyprland fades the whole window to `elevation.window.fade`. That dims text too, unlike ghostty's glass, so the audit checks a faded window with its text faded. Filled buttons are `accent.deep` with white text, and hovering one lays `fill.hover` over it; menus and popovers sit on `raise_2`, dialogs on `raise_3`. Voltage marks the caret, the active thread, links and keyboard focus. The composer shows focus with `edge.strong`, not an accent frame. Colour roles are mapped in `Outputs.t3code_theme`; the rest is `templates/t3code.css.erb`, which sticks to the selectors T3 Code keeps stable, apart from `--chat-composer-outline`, `aria-current` on the active thread and the link exclusions. An update can break those three.
+
 **GTK.** libadwaita named colors on Adwaita dark: window glass, `accent.deep` suggested buttons with white text, the selection mark in sidebars and lists, square everything (window controls included), accent focus rings on `:focus-visible` only. GTK3 gets a nominal layer.
 
 ## Generator
 
-`generate` runs `Dotfiles::Hotglass::Generator` (`lib/dotfiles/hotglass/` at the repo root, tested there). It renders `templates/*.erb` with literal values — GTK3 consumers can't resolve CSS custom properties — to the paths in its `TEMPLATES` table, and writes `colors.css` (GTK `@define-color` set for ad-hoc stylesheets), `hotglass.lua` (the Hyprland token table that `hypr/look.lua` reads at runtime), the clipse theme, the starship and satty palette blocks (between their `hotglass:begin`/`hotglass:end` markers), the reference table above, and the icon theme. Generated files are committed and carry a "do not edit" header. It works out every file before writing any, so a failed audit or a missing marker block writes nothing.
+`generate` runs `Dotfiles::Hotglass::Generator` (`lib/dotfiles/hotglass/` at the repo root, tested there). It renders `templates/*.erb` with literal values — GTK3 consumers can't resolve CSS custom properties — to the paths in its `TEMPLATES` table, and writes `colors.css` (GTK `@define-color` set for ad-hoc stylesheets), `hotglass.lua` (the Hyprland token table that `hypr/look.lua` and `hypr/rules.lua` read at runtime), the clipse theme, the T3 Code theme (`.t3/userdata/themes/hotglass.json` at the repo root, with `templates/t3code.css.erb` rendered into it), the starship and satty palette blocks (between their `hotglass:begin`/`hotglass:end` markers), the reference table above, and the icon theme. Generated files are committed and carry a "do not edit" header. It works out every file before writing any, so a failed audit or a missing marker block writes nothing.
 
 Templates get these helpers: `c(:token)` (CSS), `a(:token)` (`RRGGBBAA`), `flat(:token)` (flattened over black), `px(n)` / `sp(n)` (space-scale values only: anything off the scale raises), `font(:step)` (size, weight, and tracking converted from em to px, because GTK3 only accepts absolute letter-spacing), `ms`, `curve`, `mark`, `bar_mark`, `edge`, the type names, and `t` for raw tokens.
 
@@ -163,7 +165,7 @@ The satty palette is the accent, the full status rail, then white and ink for co
 
 ## Scope
 
-**In:** waybar and its menus, wofi, swaync, swayosd, hyprlock, Hyprland decoration and motion, starship, clipse, satty, ghostty (font, glass, padding, caret, selection, ANSI status subset), GTK4 via libadwaita named colors (including the Nautilus-backed file chooser), GTK3 nominally, the icon theme.
+**In:** waybar and its menus, wofi, swaync, swayosd, hyprlock, Hyprland decoration and motion, starship, clipse, satty, ghostty (font, glass, padding, caret, selection, ANSI status subset), T3 Code (web and desktop; its mobile app has no themes), GTK4 via libadwaita named colors (including the Nautilus-backed file chooser), GTK3 nominally, the icon theme.
 
 **Out:** the rest of the ANSI-16 palette (black, white, cyan) and anything that only inherits it, btop's own theme, wallpaper, cursor theme.
 

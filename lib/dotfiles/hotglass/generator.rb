@@ -16,6 +16,8 @@ module Dotfiles::Hotglass::Generator
     'ghostty.conf.erb' => '../ghostty/hotglass.conf',
     'menus.css.erb' => '../waybar/menus/menus.css'
   }.freeze #: Hash[String, String]
+  T3CODE_CSS = 'templates/t3code.css.erb' #: String
+  T3CODE_THEME = '../../.t3/userdata/themes/hotglass.json' #: String
   ICON_DIR = '../../.local/share/icons/hotglass' #: String
 
   Splice = Data.define(
@@ -46,7 +48,7 @@ module Dotfiles::Hotglass::Generator
 
     planned.each { |path, content| write(File.join(dir, path), content.to_s) }
     stdout.puts "hotglass: contrast ok (#{checks.size} checks); wrote #{TEMPLATES.size} templates, colors.css, " \
-                'hotglass.lua, clipse, starship, satty, DESIGN.md table, icon theme'
+                'hotglass.lua, clipse, T3 Code, starship, satty, DESIGN.md table, icon theme'
     0
   end
 
@@ -56,11 +58,13 @@ module Dotfiles::Hotglass::Generator
   def plan(tokens, read)
     colors = Dotfiles::Hotglass::Colors.table(tokens)
     context = Dotfiles::Hotglass::Context.new(tokens:, colors:)
+    t3code = Dotfiles::Hotglass::Outputs.t3code_theme(colors, context.render(read.call(T3CODE_CSS)))
     TEMPLATES.to_h { |template, path| [path, context.render(read.call(File.join('templates', template)))] }
              .merge(
                'colors.css' => Dotfiles::Hotglass::Outputs.colors_css(colors),
                'hotglass.lua' => Dotfiles::Hotglass::Outputs.hyprland_lua(tokens, colors),
-               '../clipse/custom_theme.json' => "#{JSON.pretty_generate(Dotfiles::Hotglass::Outputs.clipse_theme(colors))}\n"
+               '../clipse/custom_theme.json' => "#{JSON.pretty_generate(Dotfiles::Hotglass::Outputs.clipse_theme(colors))}\n",
+               T3CODE_THEME => "#{JSON.pretty_generate(t3code)}\n"
              )
              .merge(Dotfiles::Hotglass::Icons.theme(colors).transform_keys { File.join(ICON_DIR, it) })
              .merge(splices(colors).to_h { |item| [item.path, splice(read.call(item.path), item)] })

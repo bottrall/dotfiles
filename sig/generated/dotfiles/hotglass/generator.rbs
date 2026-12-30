@@ -3,6 +3,10 @@
 module Dotfiles::Hotglass::Generator
   TEMPLATES: Hash[String, String]
 
+  T3CODE_CSS: String
+
+  T3CODE_THEME: String
+
   ICON_DIR: String
 
   class Splice < Data
