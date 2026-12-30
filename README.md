@@ -16,6 +16,8 @@ Personal dotfiles for macOS and Arch Linux.
 
 **hotglass** (Linux) — the desktop's design system (2.0). `.config/hotglass/tokens.yml` is the source of truth for color, type, space, motion and depth; `.config/hotglass/generate` audits contrast, then renders `templates/*.erb` and every other derived file (`--check` prints the audit only). See `.config/hotglass/DESIGN.md`. The bar menus need the ruby-gnome GTK 4 gem, from the repo bundle (see Ruby below).
 
+**T3 Code** (Linux) — `.t3/userdata/themes/`, linked to `~/.t3/userdata/themes`: the hotglass theme, which `install.sh` also selects. Only that directory is linked, because the rest of `~/.t3` is data and secrets, and T3 Code ignores a theme file that is itself a symlink. Themes published from T3 Code land in this repo.
+
 **rbenv default gems** — `.rbenv/default-gems` (every OS) and `.rbenv/default-gems.<uname -s>` list gems that tools run outside any bundle, so every Ruby needs them: `riffer-rig`. The `.rbenv/plugins/default-gems` plugin installs them after each `rbenv install`, and `sweep` backfills any Ruby that's missing them; run it by hand with `rbenv default-gems [version...]`.
 
 **Shell helpers** — `.config/sh/`: `repos` lists local projects from the untracked `~/.repos.local`, `sweep` resets the dev environment across them (supports `--dry-run`) — it removes every worktree without an open PR, so only run it when the worktrees you're using all have one (`git worktree lock` keeps one regardless). It uninstalls superseded gem versions, except any that a `Gemfile.lock` in those projects or this repo pins. `wta`/`wtd` add and remove git worktrees.

@@ -8,7 +8,8 @@ describe Dotfiles::Hotglass::Colors do
     it 'names every colour token in a fixed order' do
       expected = %w[
         accent accent_deep accent_soft red yellow green blue white ink text_primary text_secondary text_tertiary
-        fill_active edge_default edge_highlight surface_window raise_1 raise_2 raise_3
+        fill_subtle fill_hover fill_active fill_control edge_hairline edge_default edge_strong edge_highlight
+        surface_window raise_1 raise_2 raise_3
       ].map(&:to_sym)
 
       assert_equal expected, HotglassTokens.colors.keys

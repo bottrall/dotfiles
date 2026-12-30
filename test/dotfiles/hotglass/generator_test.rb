@@ -14,6 +14,7 @@ describe Dotfiles::Hotglass::Generator do
       FileUtils.mkdir_p(File.join(root, 'config', 'satty'))
       File.write(File.join(dir, 'tokens.yml'), YAML.dump(tokens))
       Dotfiles::Hotglass::Generator::TEMPLATES.each_key { File.write(File.join(dir, 'templates', it), '<%= c(:accent) %>') }
+      File.write(File.join(dir, Dotfiles::Hotglass::Generator::T3CODE_CSS), 'a { color: <%= c(:accent) %>; }')
       File.write(File.join(dir, 'DESIGN.md'), design)
       %w[starship.toml satty/config.toml].each do |name|
         File.write(File.join(root, 'config', name), "a\n# hotglass:begin\nold\n# hotglass:end\nb\n")
@@ -97,6 +98,15 @@ describe Dotfiles::Hotglass::Generator do
       end
     end
 
+    it 'writes the T3 Code theme with its stylesheet rendered' do
+      tree do |dir|
+        run_in(dir)
+        theme = JSON.parse(File.read(File.join(dir, '../../.t3/userdata/themes/hotglass.json')))
+
+        assert_equal 'a { color: #FF52AB; }', theme.fetch('css')
+      end
+    end
+
     it 'writes the icon theme beside the config directory' do
       tree do |dir|
         run_in(dir)
@@ -110,7 +120,7 @@ describe Dotfiles::Hotglass::Generator do
         out = StringIO.new
         run_in(dir, out:)
 
-        assert out.string.start_with?('hotglass: contrast ok (8 checks); wrote 9 templates')
+        assert out.string.start_with?('hotglass: contrast ok (12 checks); wrote 9 templates')
       end
     end
   end

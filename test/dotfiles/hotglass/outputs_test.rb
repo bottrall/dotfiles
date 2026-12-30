@@ -27,6 +27,10 @@ describe Dotfiles::Hotglass::Outputs do
 
       assert_includes lua, "  speed = { fast = 1.2, base = 2, exit = 1.5, slow = 3.2 },\n"
     end
+
+    it 'gives the opacity of a faded window' do
+      assert_includes Dotfiles::Hotglass::Outputs.hyprland_lua(HotglassTokens.tokens, colors), "  fade = 0.9,\n"
+    end
   end
 
   describe '.lua_value' do
@@ -50,6 +54,26 @@ describe Dotfiles::Hotglass::Outputs do
   describe '.clipse_theme' do
     it 'paints the selection in the flattened accent' do
       assert_equal '#FF52AB', Dotfiles::Hotglass::Outputs.clipse_theme(HotglassTokens.colors).fetch('SelectedTitle')
+    end
+  end
+
+  describe '.t3code_theme' do
+    let(:theme) { Dotfiles::Hotglass::Outputs.t3code_theme(HotglassTokens.colors, 'a { color: red; }') }
+
+    it 'gives each role its token flattened over black' do
+      assert_equal '#ADADAD', theme.fetch(:colors).fetch(:textMuted)
+    end
+
+    it 'grounds a status in its own colour at the soft alpha' do
+      assert_equal '#29110C', theme.fetch(:colors).fetch(:errorSurface)
+    end
+
+    it 'lightens a hovered button with the hover fill' do
+      assert_equal '#C91C75', theme.fetch(:colors).fetch(:messageActionHover)
+    end
+
+    it 'carries the stylesheet' do
+      assert_equal 'a { color: red; }', theme.fetch(:css)
     end
   end
 

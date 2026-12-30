@@ -2,6 +2,34 @@
 
 module Dotfiles::Hotglass::Outputs
   SATTY_SWATCHES = %i[accent red yellow green blue white ink].freeze #: Array[Symbol]
+  T3CODE_ROLES = {
+    canvas: :surface_window, chrome: :surface_window,
+    toolbar: :surface_window, toolbarForeground: :text_primary, toolbarBorder: :edge_hairline,
+    toolbarControl: :fill_subtle, toolbarControlForeground: :text_primary, toolbarControlHover: :fill_hover,
+    surface: :fill_subtle, surfaceRaised: 'raise_3', surfaceOverlay: 'raise_2',
+    text: :text_primary, textMuted: :text_secondary,
+    border: :edge_default, input: :fill_control, focus: :accent,
+    accent: :accent_deep, accentForeground: :white,
+    secondary: :fill_hover, secondaryForeground: :text_primary,
+    muted: :fill_hover, mutedForeground: :text_secondary,
+    placeholder: :text_tertiary, secondaryLabel: :text_tertiary, iconMuted: :text_tertiary,
+    error: :red, errorForeground: :red,
+    warning: :yellow, warningForeground: :yellow,
+    update: :blue, updateForeground: :blue,
+    accentSurface: :fill_active, accentSurfaceForeground: :text_primary,
+    messageSurface: 'raise_2', messageForeground: :text_primary,
+    messageAction: :accent_deep, messageActionForeground: :white,
+    codeBackground: 'raise_3', codeForeground: :text_primary,
+    searchMatchBackground: :accent_soft, searchMatchForeground: :text_primary,
+    searchMatchActiveBackground: :accent_deep, searchMatchActiveForeground: :white,
+    sidebar: :fill_subtle, sidebarForeground: :text_primary, sidebarMutedForeground: :text_secondary,
+    sidebarControlSurface: :fill_hover, sidebarRowHover: :fill_hover,
+    sidebarRowActive: :fill_active, sidebarRowSelected: :fill_active, sidebarBorder: :edge_hairline,
+    terminalBackground: :surface_window, terminalForeground: :text_primary,
+    terminalCursor: :accent, terminalSelection: :accent_deep,
+    terminalScrollbar: :fill_control, terminalScrollbarHover: :edge_strong
+  }.freeze #: Hash[Symbol, Symbol | String]
+  T3CODE_STATUS_SURFACES = { errorSurface: :red, warningSurface: :yellow, updateSurface: :blue }.freeze #: Hash[Symbol, Symbol]
   HYPRLAND_SPEEDS = %w[fast base exit slow].freeze #: Array[String]
 
   extend self
@@ -62,6 +90,25 @@ module Dotfiles::Hotglass::Outputs
   end
 
   # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
+  # @rbs css: String
+  # @rbs return: Hash[Symbol, untyped]
+  def t3code_theme(colors, css)
+    ink = ->(name) { "##{Dotfiles::Hotglass::Colors.flat(colors.fetch(name.to_sym))}" }
+    {
+      name: 'hotglass',
+      appearance: 'dark',
+      canvas: ink.call(:surface_window),
+      accent: ink.call(:accent_deep),
+      colors: {
+        **T3CODE_ROLES.transform_values(&ink),
+        **T3CODE_STATUS_SURFACES.transform_values { tint(colors, it) },
+        messageActionHover: hovered(colors, :accent_deep)
+      },
+      css:
+    }
+  end
+
+  # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
   # @rbs return: String
   def starship_block(colors)
     ink = ->(name) { "\"##{Dotfiles::Hotglass::Colors.flat(colors.fetch(name.to_sym))}\"" }
@@ -93,6 +140,21 @@ module Dotfiles::Hotglass::Outputs
   # @rbs return: String
   def css_name(name) = name.to_s.tr('_', '-')
 
+  # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
+  # @rbs name: Symbol
+  # @rbs return: String
+  def tint(colors, name)
+    "##{Dotfiles::Hotglass::Colors.flat([colors.fetch(name)[0], colors.fetch(:accent_soft)[1]])}"
+  end
+
+  # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
+  # @rbs name: Symbol
+  # @rbs return: String
+  def hovered(colors, name)
+    light, alpha = colors.fetch(:fill_hover)
+    "##{Dotfiles::Hotglass::ColorMath.over(light, alpha, colors.fetch(name)[0])}"
+  end
+
   # @rbs tokens: Hash[String, untyped]
   # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
   # @rbs return: Hash[Symbol, untyped]
@@ -107,6 +169,7 @@ module Dotfiles::Hotglass::Outputs
       gapsIn: grid / 2,
       gapsOut: grid,
       dimInactive: window.fetch('dim_inactive'),
+      fade: window.fetch('fade'),
       shadow: {
         offset: [offset_x, offset_y],
         range:,

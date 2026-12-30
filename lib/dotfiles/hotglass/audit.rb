@@ -16,19 +16,7 @@ module Dotfiles::Hotglass::Audit
 
   # @rbs tokens: Hash[String, untyped]
   # @rbs return: Array[Check]
-  def checks(tokens)
-    check = tokens.fetch('check')
-    check.fetch('surfaces').flat_map do |surface, backdrops|
-      backdrops.flat_map do |backdrop|
-        ground = Dotfiles::Hotglass::ColorMath.over(
-          Dotfiles::Hotglass::BLACK,
-          tokens.fetch('surface').fetch(surface),
-          check.fetch('backdrops').fetch(backdrop)
-        )
-        ROLES.map { |role| measure(tokens, surface, backdrop, role, ground) }
-      end
-    end
-  end
+  def checks(tokens) = surface_checks(tokens) + fade_checks(tokens)
 
   # @rbs checks: Array[Check]
   # @rbs return: String
@@ -49,13 +37,44 @@ module Dotfiles::Hotglass::Audit
   private
 
   # @rbs tokens: Hash[String, untyped]
+  # @rbs return: Array[Check]
+  def surface_checks(tokens)
+    check = tokens.fetch('check')
+    check.fetch('surfaces').flat_map do |surface, backdrops|
+      backdrops.flat_map do |backdrop|
+        ground = Dotfiles::Hotglass::ColorMath.over(
+          Dotfiles::Hotglass::BLACK,
+          tokens.fetch('surface').fetch(surface),
+          check.fetch('backdrops').fetch(backdrop)
+        )
+        ROLES.map { |role| measure(tokens, surface, backdrop, role, ink(tokens, role, ground), ground) }
+      end
+    end
+  end
+
+  # @rbs tokens: Hash[String, untyped]
+  # @rbs return: Array[Check]
+  def fade_checks(tokens)
+    fade = tokens.fetch('elevation').fetch('window').fetch('fade')
+    check = tokens.fetch('check')
+    check.fetch('fade').flat_map do |backdrop|
+      faded = ->(color) { Dotfiles::Hotglass::ColorMath.over(color, fade, check.fetch('backdrops').fetch(backdrop)) }
+      ROLES.map do |role|
+        text = ink(tokens, role, Dotfiles::Hotglass::BLACK)
+        measure(tokens, 'fade', backdrop, role, faded.call(text), faded.call(Dotfiles::Hotglass::BLACK))
+      end
+    end
+  end
+
+  # @rbs tokens: Hash[String, untyped]
   # @rbs surface: String
   # @rbs backdrop: String
   # @rbs role: String
+  # @rbs text: String
   # @rbs ground: String
   # @rbs return: Check
-  def measure(tokens, surface, backdrop, role, ground)
-    ratio = Dotfiles::Hotglass::ColorMath.contrast(ink(tokens, role, ground), ground)
+  def measure(tokens, surface, backdrop, role, text, ground)
+    ratio = Dotfiles::Hotglass::ColorMath.contrast(text, ground)
     min = tokens.fetch('check').fetch('minimum').fetch(role)
     Check.new(surface:, backdrop:, role:, ratio:, min:, pass: ratio >= min)
   end

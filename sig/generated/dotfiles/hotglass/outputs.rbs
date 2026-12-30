@@ -3,6 +3,10 @@
 module Dotfiles::Hotglass::Outputs
   SATTY_SWATCHES: Array[Symbol]
 
+  T3CODE_ROLES: Hash[Symbol, Symbol | String]
+
+  T3CODE_STATUS_SURFACES: Hash[Symbol, Symbol]
+
   HYPRLAND_SPEEDS: Array[String]
 
   # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
@@ -23,6 +27,11 @@ module Dotfiles::Hotglass::Outputs
   def clipse_theme: (Hash[Symbol, Dotfiles::Hotglass::color] colors) -> Hash[String, untyped]
 
   # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
+  # @rbs css: String
+  # @rbs return: Hash[Symbol, untyped]
+  def t3code_theme: (Hash[Symbol, Dotfiles::Hotglass::color] colors, String css) -> Hash[Symbol, untyped]
+
+  # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
   # @rbs return: String
   def starship_block: (Hash[Symbol, Dotfiles::Hotglass::color] colors) -> String
 
@@ -39,6 +48,16 @@ module Dotfiles::Hotglass::Outputs
   # @rbs name: Symbol
   # @rbs return: String
   def css_name: (Symbol name) -> String
+
+  # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
+  # @rbs name: Symbol
+  # @rbs return: String
+  def tint: (Hash[Symbol, Dotfiles::Hotglass::color] colors, Symbol name) -> String
+
+  # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]
+  # @rbs name: Symbol
+  # @rbs return: String
+  def hovered: (Hash[Symbol, Dotfiles::Hotglass::color] colors, Symbol name) -> String
 
   # @rbs tokens: Hash[String, untyped]
   # @rbs colors: Hash[Symbol, Dotfiles::Hotglass::color]

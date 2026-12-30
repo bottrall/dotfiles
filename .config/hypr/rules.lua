@@ -1,6 +1,8 @@
 -- Window and layer rules.
 -- See https://wiki.hypr.land/Configuring/Basics/Window-Rules/
 
+local t = dofile(os.getenv("HOME") .. "/.config/hotglass/hotglass.lua")
+
 -- Ignore maximize requests from apps.
 hl.window_rule({
     name  = "suppress-maximize-events",
@@ -77,6 +79,15 @@ hl.window_rule({
     match = { class = "^steam_app_782330$", title = "^DOOMEternal$" },
 
     fullscreen = true,
+})
+
+-- hotglass: T3 Code opens its window opaque, so its theme can't draw glass.
+-- Fade the whole window (focused, then unfocused) instead.
+hl.window_rule({
+    name  = "t3code-glass",
+    match = { class = "^com\\.t3tools\\.T3Code$" },
+
+    opacity = t.fade .. " " .. t.fade,
 })
 
 -- hotglass: a lone tiled window has nothing to be distinguished from, so it

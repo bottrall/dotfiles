@@ -105,6 +105,7 @@ elevation:
   window:
     shadow: [0, 8, 24, 0.35]   # x, y, range, black alpha (focused only)
     dim_inactive: 0.12
+    fade: 0.9 # whole-window opacity, text included, for apps that can't draw glass
   overlay:
     shadow: [0, 16, 48, 0.55]
 
@@ -128,6 +129,7 @@ check:
     window: [black, white]
     overlay: [black, white]
     bar: [black, sky]
+  fade: [black, white] # elevation.window.fade: text and ground both fade
   minimum:
     primary: 4.5
     secondary: 4.5

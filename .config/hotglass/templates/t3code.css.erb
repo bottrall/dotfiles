@@ -1,0 +1,77 @@
+/* <%= header %>
+   Template: hotglass/templates/t3code.css.erb. See hotglass/DESIGN.md.
+
+   The parts of the T3 Code theme that colour roles can't express. The
+   generator embeds this in the theme's JSON; the roles are in
+   Outputs.t3code_theme. */
+
+:root {
+  --radius: 0px;
+  --font-sans: <%= ui_family %>;
+  --font-mono: "<%= mono_name %>", monospace;
+}
+
+/* Radius 0, no exceptions. */
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
+}
+
+::selection {
+  background-color: <%= c(:accent_soft) %>;
+}
+
+/* Selection: fill.active plus a 3px accent mark on the leading edge. */
+[data-thread-item] [aria-current]:not([aria-current="false"]) {
+  background-color: <%= c(:fill_active) %> !important;
+  box-shadow: inset <%= mark %> 0 0 <%= c(:accent) %> !important;
+}
+
+.composer-tiptap,
+[data-slot="input"],
+input,
+textarea {
+  caret-color: <%= c(:accent) %>;
+}
+
+/* The composer is larger than a control, so focus is edge brightness. */
+[data-chat-composer-form],
+[data-slot="composer-host"] {
+  --chat-composer-outline: <%= c(:edge_default) %>;
+}
+
+[data-chat-composer-form]:focus-within,
+[data-chat-composer-form]:focus-within [data-slot="composer-host"] {
+  --chat-composer-outline: <%= c(:edge_strong) %>;
+}
+
+/* Keyboard focus: 2px accent ring, 2px offset. */
+[data-slot="button"]:focus-visible,
+[data-slot="switch"]:focus-visible,
+[data-slot="select-trigger"]:focus-visible {
+  outline: 2px solid <%= c(:accent) %> !important;
+  outline-offset: 2px !important;
+  box-shadow: none !important;
+}
+
+/* Overlays: default edge, inner top light, deep shadow. */
+<%- shadow_x, shadow_y, shadow_range, shadow_alpha = t.fetch("elevation").fetch("overlay").fetch("shadow") -%>
+[data-slot="menu-popup"],
+[data-slot="popover-popup"],
+[data-slot="dialog-popup"],
+[data-slot="tooltip-popup"] {
+  border-color: <%= c(:edge_default) %> !important;
+  box-shadow:
+    inset 0 1px 0 <%= c(:edge_highlight) %>,
+    <%= shadow_x %>px <%= shadow_y %>px <%= shadow_range %>px <%= css_color([Dotfiles::Hotglass::BLACK, shadow_alpha]) %> !important;
+}
+
+[data-slot="dialog-popup"] {
+  background-color: <%= flat(:raise_3) %> !important;
+}
+
+/* Links are voltage, as in GTK. */
+.chat-markdown a:not(.chat-markdown-file-link, :has([data-slot="context-chip-label"])) {
+  color: <%= c(:accent) %>;
+}
