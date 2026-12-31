@@ -9,12 +9,36 @@
         "cache_write": 0.125
       }
     },
-    "openrouter/z-ai/glm-5.3-flash": {
+    "anthropic/claude-opus-5-6": {
       "pricing": {
-        "input": 0.075,
-        "output": 0.25,
-        "cache_read": 0.015,
-        "cache_write": 0.075
+        "input": 4,
+        "output": 20,
+        "cache_read": 0.2,
+        "cache_write": 5
+      }
+    },
+    "anthropic/claude-sonnet-5-6": {
+      "pricing": {
+        "input": 2,
+        "output": 10,
+        "cache_read": 0.1,
+        "cache_write": 2.5
+      }
+    },
+    "openrouter/deepseek/deepseek-v4.1-flash-1214": {
+      "pricing": {
+        "input": 0.15,
+        "output": 0.6,
+        "cache_read": 0.003,
+        "cache_write": 0.15
+      }
+    },
+    "openrouter/mistralai/mistral-5-flash": {
+      "pricing": {
+        "input": 0.084,
+        "output": 0.24,
+        "cache_read": 0.01,
+        "cache_write": 0.084
       }
     }
   }
