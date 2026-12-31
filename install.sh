@@ -116,6 +116,12 @@ link_dir  ".agents/skills"
 # default-gems plugin (and backfilled by `sweep`)
 link_file ".rbenv/default-gems"
 link_dir  ".rbenv/plugins/default-gems"
+# T3 Code: the themes directory only. The rest of ~/.t3 is data and secrets,
+# and T3 Code ignores a theme file that is itself a symlink.
+link_dir  ".t3/userdata/themes"
+if command -v t3 >/dev/null; then
+  t3 theme set hotglass || echo "WARN    couldn't set the T3 Code theme (run: t3 theme set hotglass)"
+fi
 
 # --- macOS only ---
 if [[ "$OS" == "Darwin" ]]; then
@@ -149,12 +155,6 @@ if [[ "$OS" == "Linux" ]]; then
   # Individual file only: the btop dir also holds btop.log (data)
   link_file ".config/btop/btop.conf"
   link_dir  ".config/satty"
-  # T3 Code: the themes directory only. The rest of ~/.t3 is data and secrets,
-  # and T3 Code ignores a theme file that is itself a symlink.
-  link_dir  ".t3/userdata/themes"
-  if command -v t3 >/dev/null; then
-    t3 theme set hotglass || echo "WARN    couldn't set the T3 Code theme (run: t3 theme set hotglass)"
-  fi
   # GTK: hotglass override layer on Adwaita (nwg-look may replace the
   # settings.ini symlinks with plain files if used — rerun to relink)
   link_file ".config/gtk-3.0/settings.ini"
