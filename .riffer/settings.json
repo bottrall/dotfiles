@@ -1,5 +1,12 @@
 {
   "model": "anthropic/claude-sonnet-5-6",
+  "models": [
+    "anthropic/claude-haiku-5-5",
+    "anthropic/claude-opus-5-6",
+    "anthropic/claude-sonnet-5-6",
+    "openrouter/deepseek/deepseek-v4.1-flash-1214",
+    "openrouter/mistralai/mistral-5-flash"
+  ],
   "reasoning": "medium",
   "catalog_files": ["~/dotfiles/.riffer/models.json"],
   "mcp": {
