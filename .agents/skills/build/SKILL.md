@@ -45,7 +45,7 @@ Pick states by what they mean, not by what a transition is called, and never mov
 ## Phase 2: Build
 
 1. Do the work, following the rule files for every file you edit.
-   - Cycle 1: implement the task.
+   - Cycle 1: implement the task. If it will change the UI, capture the "before" first (see UI proof in 4a).
    - Later cycles: fix the blockers from the last phase and apply any in-passing list that came with them.
 2. Review your own diff (see "For the builder" in the criteria).
 3. Run the project's formatters and linters on every file you touched, whatever the type (JSON, YAML and Markdown too), plus the tests for the files you changed. If you deleted or moved a path, search the repo's configs (Dockerfiles, CI workflows, CODEOWNERS, build configs) for references to it. Fix every failure.
@@ -79,6 +79,17 @@ Run the `launch` skill to commit, push, and open or update the draft PR, with th
 - List any design decisions under **Decisions to check**.
 - After a rebase (4b), push with `git push --force-with-lease`.
 
+#### UI proof
+
+If the change affects the UI, the PR description needs visual proof, under Proof. Capture and attach it yourself instead of telling the author to. Pick whichever shows the change best:
+
+- Before and after screenshots when a still shows it, such as layout, styling or copy. Use the same view, data and window size for both. A new screen has no before, so the after is enough.
+- A demo video when it only shows in use, such as an interaction, an animation or a flow over several steps.
+
+Take the after shots or the video from the code you're launching, and keep private data out of them. Save captures outside the repo and never commit them. Reference each file in the body by its local path and pass it to `gh pr create` or `gh pr edit` with `--attach <file>`, which uploads it and rewrites the reference. When a later cycle updates the PR, recapture if the UI changed since, and otherwise keep the uploaded links in the body.
+
+If you can't capture or attach it, say why under Proof and in the final report, with what I need to add.
+
 When launch prints the PR URL, carry on to 4b.
 
 ### 4b. Monitor CI
@@ -106,6 +117,7 @@ When launch prints the PR URL, carry on to 4b.
 - **Review:** clean
 - **CI:** green (or: no checks configured)
 - **Ticket:** <assignee, state, anything skipped and why>
+- **UI proof:** <screenshots or video attached, what's missing and why, or "no UI change">
 - **Decisions to check:** <each design decision made without asking, or "none">
 ```
 
